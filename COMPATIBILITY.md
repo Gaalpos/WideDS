@@ -36,6 +36,12 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Sonic Rush | Europe | Side by side | Start of the first zone. |
 | Sonic Rush Adventure | Europe (Rev 1) | Side by side | Introduction and the first tutorial. |
 | Super Princess Peach | Europe | Side by side | Level 1-1, and saving. |
+| Final Fantasy: The 4 Heroes of Light | Europe | Great | Naming and the first house. |
+| Final Fantasy Crystal Chronicles: Echoes of Time | Europe | Started | Settings menus only. |
+| Final Fantasy Tactics A2 | Europe | Started | Naming only. |
+| Castlevania: Portrait of Ruin | Europe | Started | Title and menus. |
+| Kingdom Hearts Re:coded | Europe | Great | The first tutorial area. In the pause menu, the small second screen covers part of the text. |
+| Advance Wars: Dual Strike | Europe | Side by side | Menus only. |
 
 ## Mario Kart DS
 
