@@ -19,7 +19,7 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Pokémon Platinum | USA (Rev 1) | Started | Introduction. |
 | Pokémon Black | USA | Great | Introduction, first room and the first two battles. |
 | Mario Kart DS | Europe | Great | All 32 race tracks. Course intros are in 4:3. |
-| Pokémon HeartGold | USA (Rev 10) | Playable | First house and New Bark Town. Thin dark lines show on the ground outdoors. They get thinner at higher internal resolutions. |
+| Pokémon HeartGold | USA (Rev 10) | Playable | First house and New Bark Town. Thin dark lines show on the ground outdoors, also without the wide view. They get thinner at higher internal resolutions. |
 | Animal Crossing: Wild World | USA (Rev 1) | Great | Taxi, town hall and walking around outdoors. |
 | Super Mario 64 DS | USA (Rev 1) | Great | Menus, introduction and the castle grounds, also underwater. The small second screen covers part of File C. |
 | Pokémon Black 2 | USA | Started | Title and introduction. |

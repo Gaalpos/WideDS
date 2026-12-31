@@ -449,6 +449,7 @@ void GLRenderer::DrawScanline(u32 line)
     CaptureCnt = GPU.CaptureCnt;
 
     FinalPassConfig.uScreenSwap[line] = GPU.ScreenSwap;
+    if (line == 96) GPU.DrawnScreenSwap = GPU.ScreenSwap;
 
     u32 dispcnt = GPU.GPU2D_A.DispCnt;
     u32 dispmode = (dispcnt >> 16) & 0x3;
@@ -527,6 +528,20 @@ void GLRenderer::DrawSprites(u32 line)
 }
 
 
+// some games with 3D on both screens never show the picture directly: they capture all of it, and
+// show the same block of VRAM. captures don't have the extra area of a wide picture, so then it is
+// better to show what is being captured
+bool GLRenderer::ShowsOwnCapture() const
+{
+    if (!GPU.WideMargin || !GPU.CaptureEnable) return false;
+    u32 cap = GPU.CaptureCnt;
+    u32 mode = (cap >> 29) & 0x3;
+    bool onlyA = (mode == 0) || (mode >= 2 && (cap & 0x1F) >= 16 && !((cap >> 8) & 0x1F));
+    return onlyA && !(cap & (1<<24))                        // all layers, not only 3D
+        && ((cap >> 20) & 0x3) == 3 && !((cap >> 18) & 0x3) // the whole screen
+        && ((cap >> 16) & 0x3) == ((DispCntA >> 18) & 0x3);
+}
+
 void GLRenderer::RenderScreen(int ystart, int yend)
 {
     int backbuf = BackBuffer;
@@ -565,7 +580,9 @@ void GLRenderer::RenderScreen(int ystart, int yend)
         glUseProgram(FPShader);
 
         FinalPassConfig.uScaleFactor = ScaleFactor;
-        FinalPassConfig.uDispModeA = (DispCntA >> 16) & 0x3;
+        u32 modeA = (DispCntA >> 16) & 0x3;
+        if (modeA == 2 && ShowsOwnCapture()) modeA = 1;
+        FinalPassConfig.uDispModeA = modeA;
         FinalPassConfig.uDispModeB = (DispCntB >> 16) & 0x1;
         FinalPassConfig.uBrightModeA = (MasterBrightnessA >> 14) & 0x3;
         FinalPassConfig.uBrightModeB = (MasterBrightnessB >> 14) & 0x3;
@@ -594,7 +611,6 @@ void GLRenderer::RenderScreen(int ystart, int yend)
         glBindTexture(GL_TEXTURE_2D, OutputTex2D[1]);
 
         glActiveTexture(GL_TEXTURE2);
-        u32 modeA = (DispCntA >> 16) & 0x3;
         if ((modeA == 2) && (vramcap != -1))
         {
             glBindTexture(GL_TEXTURE_2D_ARRAY, CaptureOutput256Tex);

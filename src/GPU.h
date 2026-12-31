@@ -640,6 +640,7 @@ public:
 
     bool ScreensEnabled = false;
     bool ScreenSwap = false;
+    bool DrawnScreenSwap = false; // the same, for the last picture that was drawn
 
     u16 VCount = 0;
     u16 TotalScanlines = 0;

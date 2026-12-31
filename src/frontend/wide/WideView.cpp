@@ -32,9 +32,10 @@ static GLint LocRect, LocSrc, LocLayer, LocAlpha, LocCursorRect, LocCursorColor;
 // so other versions of the game are left alone.
 struct AspectPatch { u32 Addr, Before, After; };
 
-struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; };
+struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; int MainScreen; };
 // OverlayY: height of the small screen, from 0 (top) to 1 (bottom)
 // WideBG: 2D background layers that continue outside of the regular picture
+// MainScreen: where the action is when the world spans both screens: 0 = top, 1 = bottom
 static const Profile Profiles[] =
 {
     // Mario Kart DS: item box and position on the left, lap counter on the right.
@@ -43,10 +44,14 @@ static const Profile Profiles[] =
      {{0x020775D0, 0x0215D4B4, 0x02175620}}, // Europe: race camera
      // name tags of the other karts: line, name, emblem, emblem frame
      {{196608, -191700}, {135168, -168837}, {41861, -339163}, {49393, -339163}},
-     1, 0},
+     1, 0, 0},
     // New Super Mario Bros.: the levels are 2D and the game keeps enough of them loaded.
     // the small screen goes below the timer
-    {"A2D", {0, 256, 192, 192}, {}, {}, 0.12f, 1<<1 | 1<<2 | 1<<3},
+    {"A2D", {0, 256, 192, 192}, {}, {}, 0.12f, 1<<1 | 1<<2 | 1<<3, 0},
+    // Dragon Quest IV, V and VI: the party is on the bottom screen
+    {"YIV", {0, 256, 192, 192}, {}, {}, 0, 0, 1},
+    {"YV5", {0, 256, 192, 192}, {}, {}, 0, 0, 1},
+    {"YVI", {0, 256, 192, 192}, {}, {}, 0, 0, 1},
 };
 
 static const Profile* CurProfile = nullptr;
@@ -82,6 +87,11 @@ struct Probe { GLuint PBO = 0; int Layer = 0, Wait = 0; bool Busy = false; };
 static Probe WorldProbe, ScreenProbe[2];
 static const u8* ReadSmall(Probe& p, int layer, bool wide);
 
+// when both screens show 3D, they take turns: only one of them is drawn in each frame, and the
+// other one repeats a copy that has no extra area. this keeps the last wide picture of the main one
+static struct { GLuint Tex = 0, FB = 0; int W = 0, H = 0; bool Valid = false; } Held;
+static void HoldScreen(int layer);
+
 static struct
 {
     int DualFrames, Pending, Frames, Against;
@@ -113,7 +123,7 @@ void UpdateScene()
     {
         // 3D is also used for menus and models in front of a 2D background. it is only a
         // world that can be shown wide if there is something to see in the extra area
-        const u8* px = (Cfg.EveryFrame && ++st.Frames % 2) ? nullptr : ReadSmall(WorldProbe, DS->GPU.ScreenSwap ? 0 : 1, true);
+        const u8* px = (Cfg.EveryFrame && ++st.Frames % 2) ? nullptr : ReadSmall(WorldProbe, DS->GPU.DrawnScreenSwap ? 0 : 1, true);
         if (px)
         {
             bool uniform, filled = SidesFilled(px, uniform);
@@ -128,7 +138,17 @@ void UpdateScene()
     st.Pending = (s == st.Last) ? st.Pending + 1 : 0;
     st.Last = s;
     if (st.Pending >= 3) CurScene = s;
-    WorldScreen = (CurScene == Scene_World && !DS->GPU.ScreenSwap) ? 1 : 0;
+    int live = DS->GPU.DrawnScreenSwap ? 0 : 1;
+    if (CurScene == Scene_DualWorld)
+    {
+        WorldScreen = CurProfile ? CurProfile->MainScreen : 0;
+        if (cap && live == WorldScreen) HoldScreen(live);
+    }
+    else
+    {
+        WorldScreen = CurScene == Scene_World ? live : 0;
+        Held.Valid = false;
+    }
 }
 
 // ---- drawing
@@ -173,6 +193,7 @@ bool InitGL()
 void DropGL()
 {
     BlitProg = CursorProg = BlitVAO = SmallFB = SmallTex = 0;
+    Held = {};
     WorldProbe = ScreenProbe[0] = ScreenProbe[1] = {};
 }
 
@@ -183,6 +204,8 @@ void FreeGL()
     if (BlitVAO) glDeleteVertexArrays(1, &BlitVAO);
     if (SmallFB) glDeleteFramebuffers(1, &SmallFB);
     if (SmallTex) glDeleteTextures(1, &SmallTex);
+    if (Held.FB) glDeleteFramebuffers(1, &Held.FB);
+    if (Held.Tex) glDeleteTextures(1, &Held.Tex);
     for (Probe* p : {&WorldProbe, &ScreenProbe[0], &ScreenProbe[1]}) if (p->PBO) glDeleteBuffers(1, &p->PBO);
     DropGL();
 }
@@ -233,6 +256,31 @@ static void BeginBlit()
     if (tex) glBindTexture(GL_TEXTURE_2D_ARRAY, *(GLuint*)tex);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+}
+
+static void HoldScreen(int layer)
+{
+    BeginBlit();
+    int w = (256 + Cfg.Margin * 2) * Cfg.Scale, h = 192 * Cfg.Scale;
+    if (!Held.Tex) { glGenTextures(1, &Held.Tex); glGenFramebuffers(1, &Held.FB); }
+    glBindFramebuffer(GL_FRAMEBUFFER, Held.FB);
+    if (Held.W != w || Held.H != h)
+    {
+        GLint before; glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &before);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, Held.Tex);
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, w, h, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, Held.Tex, 0, 0);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, before);
+        Held.W = w; Held.H = h;
+    }
+    glViewport(0, 0, w, h);
+    // upside down, like the screens themselves
+    Blit(layer, {0, (float)WinH, (float)WinW, -(float)WinH}, true, 1);
+    Held.Valid = true;
 }
 
 // reads a small copy of a screen. returns null while there is no new one
@@ -386,7 +434,7 @@ void Present(GLuint target)
     bool wantoverlay = Cfg.Overlay == Overlay_Corner || Cfg.Overlay == Overlay_Large;
     bool screenratio43 = (float)WinW / WinH <= 1.5f;
     // on a 4:3 screen, menus don't have room for both screens at full size either
-    bool overlay = wantoverlay && (CurScene == Scene_World || (CurScene == Scene_Menu && screenratio43)) && !IsEmpty(1 - WorldScreen);
+    bool overlay = wantoverlay && (CurScene != Scene_Menu || screenratio43) && !IsEmpty(1 - WorldScreen);
     int single = wantoverlay && CurScene == Scene_Menu && !screenratio43 ? SingleScreen() : 0;
 
     void *tex = nullptr, *unused = nullptr;
@@ -429,6 +477,12 @@ void Present(GLuint target)
                 TouchArea = {both.x + both.w / 2, both.y, both.w / 2, both.h};
                 Blit(0, left, false, 1);
                 Blit(1, TouchArea, false, 1);
+            }
+            else if (CurScene == Scene_DualWorld && Held.Valid)
+            {
+                glBindTexture(GL_TEXTURE_2D_ARRAY, Held.Tex);
+                Blit(0, m, !Cfg.Crop, 1);
+                glBindTexture(GL_TEXTURE_2D_ARRAY, *(GLuint*)tex);
             }
             else Blit(WorldScreen, m, !Cfg.Crop, 1);
             if (WorldScreen == 1)
