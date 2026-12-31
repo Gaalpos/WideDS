@@ -314,6 +314,7 @@ static bool SidesFilled(const u8* px, bool& uniform)
     if (side < 4) return false;
 
     int cut = 0;
+    std::map<u32, int> bare; // rows with nothing but one bright color at both sides, by color
     for (int y = 0; y < SmallH; y++)
     {
         const u8* row = &px[y * SmallW * 4];
@@ -323,9 +324,19 @@ static bool SidesFilled(const u8* px, bool& uniform)
             for (int c = 0; c < 3; c++) d = std::max(d, abs(row[x0 * 4 + c] - row[x1 * 4 + c]));
             return d > 24;
         };
-        cut += differs(side - 2, side + 1) + differs(SmallW - side + 1, SmallW - side - 2);
+        bool cutl = differs(side - 2, side + 1), cutr = differs(SmallW - side + 1, SmallW - side - 2);
+        cut += cutl + cutr;
+        if (cutl && cutr && std::max({row[0], row[1], row[2]}) > 40)
+        {
+            bool same = true;
+            for (int x = 0; x < side - 1 && same; x++)
+                for (int c = 0; c < 3; c++)
+                    if (abs(row[x * 4 + c] - row[c]) > 6 || abs(row[(SmallW - 1 - x) * 4 + c] - row[c]) > 6) same = false;
+            if (same) bare[(row[0] >> 3) | ((row[1] >> 3) << 8) | ((row[2] >> 3) << 16)]++;
+        }
     }
     bool empty = MainColorShare(px, 0, side - 1) + MainColorShare(px, SmallW - side + 1, SmallW) > 1.4f;
+    for (auto& [color, rows] : bare) if (rows > SmallH * 0.3f) return false;
     return !(empty && cut > SmallH * 2 * 0.4f);
 }
 
