@@ -48,7 +48,7 @@ Xbox-style controllers are supported in the code, but haven't been tested yet. S
 
 - No multiplayer, Wi-Fi or microphone.
 - Save states are not compatible with melonDS.
-- Scenes that use 3D on both screens at once are shown in 4:3.
+- When a game spreads its world over both screens, only one of them is shown large.
 
 ## About the changes
 

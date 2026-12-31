@@ -32,10 +32,11 @@ static GLint LocRect, LocSrc, LocLayer, LocAlpha, LocCursorRect, LocCursorColor;
 // so other versions of the game are left alone.
 struct AspectPatch { u32 Addr, Before, After; };
 
-struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; int MainScreen; };
+struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; int MainScreen; bool OnlyMain; };
 // OverlayY: height of the small screen, from 0 (top) to 1 (bottom)
 // WideBG: 2D background layers that continue outside of the regular picture
 // MainScreen: where the action is when the world spans both screens: 0 = top, 1 = bottom
+// OnlyMain: the other screen has nothing but more of the same view, so it can be left out
 static const Profile Profiles[] =
 {
     // Mario Kart DS: item box and position on the left, lap counter on the right.
@@ -44,14 +45,14 @@ static const Profile Profiles[] =
      {{0x020775D0, 0x0215D4B4, 0x02175620}}, // Europe: race camera
      // name tags of the other karts: line, name, emblem, emblem frame
      {{196608, -191700}, {135168, -168837}, {41861, -339163}, {49393, -339163}},
-     1, 0, 0},
+     1, 0, 0, true},
     // New Super Mario Bros.: the levels are 2D and the game keeps enough of them loaded.
     // the small screen goes below the timer
-    {"A2D", {0, 256, 192, 192}, {}, {}, 0.12f, 1<<1 | 1<<2 | 1<<3, 0},
+    {"A2D", {0, 256, 192, 192}, {}, {}, 0.12f, 1<<1 | 1<<2 | 1<<3, 0, false},
     // Dragon Quest IV, V and VI: the party is on the bottom screen
-    {"YIV", {0, 256, 192, 192}, {}, {}, 0, 0, 1},
-    {"YV5", {0, 256, 192, 192}, {}, {}, 0, 0, 1},
-    {"YVI", {0, 256, 192, 192}, {}, {}, 0, 0, 1},
+    {"YIV", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false},
+    {"YV5", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false},
+    {"YVI", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false},
 };
 
 static const Profile* CurProfile = nullptr;
@@ -434,7 +435,8 @@ void Present(GLuint target)
     bool wantoverlay = Cfg.Overlay == Overlay_Corner || Cfg.Overlay == Overlay_Large;
     bool screenratio43 = (float)WinW / WinH <= 1.5f;
     // on a 4:3 screen, menus don't have room for both screens at full size either
-    bool overlay = wantoverlay && (CurScene != Scene_Menu || screenratio43) && !IsEmpty(1 - WorldScreen);
+    bool overlay = wantoverlay && (CurScene != Scene_Menu || screenratio43) &&
+                   !(CurScene == Scene_DualWorld && CurProfile && CurProfile->OnlyMain) && !IsEmpty(1 - WorldScreen);
     int single = wantoverlay && CurScene == Scene_Menu && !screenratio43 ? SingleScreen() : 0;
 
     void *tex = nullptr, *unused = nullptr;
