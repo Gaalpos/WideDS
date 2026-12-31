@@ -15,21 +15,21 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Game | Version | Status | What was tried, and notes |
 |---|---|---|---|
 | New Super Mario Bros. | Europe | Playable | World 1 map and the start of 1-1, both wide. A small wrong patch of ground shows at the left edge at the very start of the level. |
-| Pokémon Diamond | USA (Rev 13) | Started | Introduction and the first bedroom. Small rooms have black sides, because there is nothing more to show. |
+| Pokémon Diamond | USA (Rev 13) | Started | Introduction and the first house. Small rooms have black sides, because there is nothing more to show. |
 | Pokémon Platinum | USA (Rev 1) | Started | Introduction. |
 | Pokémon Black | USA | Great | Introduction, first room and the first two battles. |
 | Mario Kart DS | Europe | Great | All 32 race tracks. The course intros use both DS screens; the top one is shown, in 16:9. |
 | Pokémon HeartGold | USA (Rev 10) | Playable | First house and New Bark Town. Thin dark lines show on the ground outdoors, also without the wide view. They get thinner at higher internal resolutions. |
 | Animal Crossing: Wild World | USA (Rev 1) | Great | Taxi, town hall and walking around outdoors. |
 | Super Mario 64 DS | USA (Rev 1) | Great | Menus, introduction and the castle grounds, also underwater. The small second screen covers part of File C. |
-| Pokémon Black 2 | USA | Started | Title and introduction. |
+| Pokémon Black 2 | USA | Great | Introduction and Aspertia City. |
 | Dragon Quest IX | Europe | Great | Beginning of the game and battles. |
 | LEGO Star Wars: The Complete Saga | Europe | Playable | The Cantina. Text that waits outside the picture can be seen at the left for a while. |
 | Pokémon Mystery Dungeon: Blue Rescue Team | Europe | Side by side | Title, questions and naming. The empty screen is hidden, so the game fills the height. |
 | Kirby Super Star Ultra | Europe | Side by side | Start of Spring Breeze. |
 | Tetris DS | Europe | Side by side | Marathon. |
-| Final Fantasy III | Europe | Great | Opening scene and the first battle. |
-| Kingdom Hearts 358/2 Days | Europe | Started | Title and difficulty menu. |
+| Final Fantasy III | Europe | Great | Opening scenes, the first cave and its battles. |
+| Kingdom Hearts 358/2 Days | Europe | Great | The opening scenes and the first room, which are in 3D, and the menus. No fights yet. The title menu is small, on the second screen. |
 | Dragon Quest V | USA | Great | Opening and the ship's cabin. The world covers both DS screens; the bottom one is shown in 16:9, with the top one in the corner. |
 | Dragon Quest VI | USA | Great | The first forest. Same as Dragon Quest V. |
 | Dragon Quest IV | USA | Great | The first cellar. Same as Dragon Quest V. |
