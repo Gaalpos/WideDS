@@ -40,7 +40,7 @@ static const Profile Profiles[] =
     // Mario Kart DS: item box and position on the left, lap counter on the right.
     // the countdown and finish messages stay in the middle
     {"AMC", {64, 176, 64, 136},
-     {{0x020775D0, 0x0215D4B4, 0x02175620}}, // Europe rev 1: race camera
+     {{0x020775D0, 0x0215D4B4, 0x02175620}}, // Europe: race camera
      // name tags of the other karts: line, name, emblem, emblem frame
      {{196608, -191700}, {135168, -168837}, {41861, -339163}, {49393, -339163}},
      1, 0},

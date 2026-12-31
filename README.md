@@ -1,18 +1,24 @@
 # WideDS
 
-A Nintendo DS emulator for Windows that plays games on **one screen in true 16:9 (or 4:3), without stretching**. The extra width is not a zoom or a crop: the emulator renders more of the game world.
+A Nintendo DS emulator that plays games on **one screen in true 16:9 (or 4:3), without stretching**. The extra width is not a zoom or a crop: the emulator renders more of the game world.
 
 WideDS is an unofficial fork of [melonDS](https://github.com/melonDS-emu/melonDS), which does all the actual DS emulation. It is not affiliated with or supported by the melonDS team or Nintendo.
+
+It comes in two forms:
+
+- **A libretro core**, for RetroArch and other emulator programs on Android, Linux and Windows. Get it from the [releases](https://github.com/Gaalpos/WideDS/releases), and see [its guide](src/frontend/libretro/README.md) for using it or including it in your own program.
+- **A program for Windows**, described below.
 
 See [COMPATIBILITY.md](COMPATIBILITY.md) for the games that have been tried.
 
 ## How it works
 
 - The 3D view is widened from 256x192 to 342x192, at a higher internal resolution. The center matches the original picture.
-- The second screen becomes an overlay while playing, and sits next to the main screen in menus.
-- A small profile per game moves the HUD to the edges and tells the game's own camera about the wider view, so objects don't pop in at the sides. Games without a profile may load, but expect visual problems.
+- The second screen becomes an overlay while playing, and sits next to the main screen in menus. If a screen is empty, it isn't shown.
+- A small profile per game moves the HUD to the edges and tells the game's own camera about the wider view, so objects don't pop in at the sides. Games without a profile use an automatic mode, which works well for many 3D games.
+- Games drawn in 2D have no extra world to show, so both screens are placed next to each other.
 
-## Building
+## Building the Windows program
 
 You need Windows 10 or 11, a graphics driver with OpenGL 4.3, and Visual Studio with the C++ desktop tools (including CMake).
 

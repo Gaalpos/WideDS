@@ -364,6 +364,7 @@ int main(int argc, char** argv)
            frames + 1, sum / (timed ? timed : 1), 1000 * timed / (sum > 0 ? sum : 1), worst, missing, AudioFrames / (frames + 1), AudioPower / (AudioFrames * 2 + 1), Errors);
     if (!save.empty()) { Bytes st(retro_serialize_size()); bool ok = retro_serialize(st.data(), st.size()); if (ok) WriteFile(save, st.data(), st.size()); printf("state saved: %d\n", ok); }
     HW.context_destroy();
+    if (size_t n = sram.empty() ? 0 : retro_get_memory_size(RETRO_MEMORY_SAVE_RAM)) WriteFile(sram, retro_get_memory_data(RETRO_MEMORY_SAVE_RAM), n);
     retro_unload_game(); retro_deinit();
     printf("closed\n");
     return Errors ? 1 : missing > 2 ? 1 : 0;

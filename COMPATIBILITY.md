@@ -4,14 +4,32 @@ Only games that have actually been run in WideDS are listed.
 
 | Status | Meaning |
 |---|---|
-| Great | True 16:9 in play, no known visual problems in play |
+| Great | True 16:9 in play, no known visual problems in what was tried |
 | Playable | True 16:9 in play, with visual problems |
-| Loads | Runs, but without a working wide view |
+| Side by side | A 2D game: works, with both screens next to each other in 4:3 |
+| Started | Starts and looks right, but not enough was played to see the wide view |
 | Broken | Doesn't start or can't be played |
 
-| Game | Version | Status | Notes |
+The games were tried in order of popularity, with automated runs and by looking at screenshots. Apart from Mario Kart DS, **only the beginning of each game was played**, so problems later on are possible.
+
+| Game | Version | Status | What was tried, and notes |
 |---|---|---|---|
-| Mario Kart DS | Europe (Rev 1) | Great | All 32 race tracks tried. Course intros are in 4:3. |
+| New Super Mario Bros. | Europe | Playable | World 1 map and the start of 1-1, both wide. A small wrong patch of ground shows at the left edge at the very start of the level. |
+| Pokémon Diamond | USA (Rev 13) | Started | Introduction and the first bedroom. Small rooms have black sides, because there is nothing more to show. |
+| Pokémon Platinum | USA (Rev 1) | Started | Introduction. |
+| Pokémon Black | USA | Great | Introduction, first room and the first two battles. |
+| Mario Kart DS | Europe | Great | All 32 race tracks. Course intros are in 4:3. |
+| Pokémon HeartGold | USA (Rev 10) | Playable | First house and New Bark Town. Thin dark lines show on the ground outdoors. They get thinner at higher internal resolutions. |
+| Animal Crossing: Wild World | USA (Rev 1) | Great | Taxi, town hall and walking around outdoors. |
+| Super Mario 64 DS | USA (Rev 1) | Great | Menus, introduction and the castle grounds, also underwater. The small second screen covers part of File C. |
+| Pokémon Black 2 | USA | Started | Title and introduction. |
+| Dragon Quest IX | Europe | Great | Beginning of the game and battles. |
+| LEGO Star Wars: The Complete Saga | Europe | Playable | The Cantina. Text that waits outside the picture can be seen at the left for a while. |
+| Pokémon Mystery Dungeon: Blue Rescue Team | Europe | Side by side | Title, questions and naming. The empty screen is hidden, so the game fills the height. |
+| Kirby Super Star Ultra | Europe | Side by side | Start of Spring Breeze. |
+| Tetris DS | Europe | Side by side | Marathon. |
+| Final Fantasy III | Europe | Great | Opening scene and the first battle. |
+| Super Princess Peach | Europe | Side by side | Level 1-1, and saving. |
 
 ## Mario Kart DS
 
@@ -34,6 +52,6 @@ Tested on 2026-12-31 with automated runs in VS mode (50cc, 7 computer opponents)
 Known issues:
 
 - The flyover before each race uses both DS screens, so it is shown in 4:3 with only the top half.
-- Other versions of the game (USA, Japan, Europe Rev 0) don't get the camera fix, so objects may pop in at the sides.
+- Other versions of the game (USA, Japan, other revisions) don't get the camera fix, so objects may pop in at the sides.
 
 Not tested yet: battle mode, missions, time trials beyond the start, saving inside the game, multiplayer.
