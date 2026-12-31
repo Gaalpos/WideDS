@@ -330,20 +330,14 @@ static bool SidesFilled(const u8* px, bool& uniform)
 }
 
 // whether there is nothing to see on a screen, for example because the game isn't using it:
-// just one color, or colors that change slowly
+// every row has just one color, or colors that change slowly
 static bool NothingToSee(const u8* px)
 {
-    auto differs = [&](int a, int b, int limit)
-    {
-        for (int c = 0; c < 3; c++) if (abs(px[a * 4 + c] - px[b * 4 + c]) > limit) return true;
-        return false;
-    };
     for (int y = 0; y < SmallH; y++)
-        for (int x = 0; x < SmallW; x++)
+        for (int x = 0; x + 1 < SmallW; x++)
         {
-            int at = y * SmallW + x;
-            if (x + 1 < SmallW && differs(at, at + 1, 6)) return false;
-            if (y + 1 < SmallH && differs(at, at + SmallW, 20)) return false;
+            const u8* p = &px[(y * SmallW + x) * 4];
+            for (int c = 0; c < 3; c++) if (abs(p[c] - p[c + 4]) > 6) return false;
         }
     return true;
 }
