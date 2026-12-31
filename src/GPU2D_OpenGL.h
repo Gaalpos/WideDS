@@ -75,6 +75,7 @@ private:
     GLuint CompositorShader {};
     GLuint CompositorConfigUBO {};
     GLint CompositorScaleULoc {};
+    GLint CompositorWideBGULoc {};
 
     // base index for a BG layer within the BG texture arrays
     // based on BG type and size

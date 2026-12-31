@@ -154,6 +154,7 @@ bool GLRenderer2D::InitShaders()
     glUniformBlockBinding(CompositorShader, uniloc, 23);
 
     CompositorScaleULoc = glGetUniformLocation(CompositorShader, "uScaleFactor");
+    CompositorWideBGULoc = glGetUniformLocation(CompositorShader, "uWideBG");
 
     // generate mosaic lookup texture
 
@@ -191,6 +192,7 @@ bool GLRenderer2D::InitShaders(GLRenderer2D& other)
     LayerPreCurBGULoc = other.LayerPreCurBGULoc;
     SpriteRenderTransULoc = other.SpriteRenderTransULoc;
     CompositorScaleULoc = other.CompositorScaleULoc;
+    CompositorWideBGULoc = other.CompositorWideBGULoc;
 
     MosaicTex = other.MosaicTex;
 
@@ -1802,6 +1804,7 @@ void GLRenderer2D::RenderScreen(int ystart, int yend)
     }
 
     glUseProgram(CompositorShader);
+    glUniform1i(CompositorWideBGULoc, GPU2D.Num ? 0 : GPU.WideBG);
 
     glBindBufferBase(GL_UNIFORM_BUFFER, 20, LayerConfigUBO);
     glBindBufferBase(GL_UNIFORM_BUFFER, 22, ScanlineConfigUBO);

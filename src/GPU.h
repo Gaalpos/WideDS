@@ -79,6 +79,9 @@ public:
     // 256 pixel wide picture. 0 = original. Only the OpenGL renderer supports it;
     // apply it by calling SetRenderSettings() on the renderer afterwards.
     int WideMargin = 0;
+    // which 2D background layers (bits 1-3) continue into the extra area.
+    // bit 0: layer 0 too, and also while there is no 3D scene
+    int WideBG = 0;
 
     // sprites drawn directly over a 3D scene (no BG layers) are taken as the HUD.
     // those centered left of WideHUD[0] / right of WideHUD[1] move out to the

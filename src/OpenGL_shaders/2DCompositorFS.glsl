@@ -51,6 +51,7 @@ layout(std140) uniform ubCompositorConfig
 
 uniform int uScaleFactor;
 uniform int uWideMargin;
+uniform int uWideBG;
 
 smooth in vec4 fTexcoord;
 
@@ -274,12 +275,13 @@ vec4 CompositeLayers()
 
     if (outside)
     {
-        // widescreen area: only the 3D scene and sprites extend into it
-        // without 3D there is nothing to show there
-        if (!uEnable3D) return vec4(0, 0, 0, 1);
-        layercol[1] = vec4(0);
-        layercol[2] = vec4(0);
-        layercol[3] = vec4(0);
+        // widescreen area: the 3D scene and sprites extend into it, and 2D backgrounds
+        // only in games where they are known to continue there
+        // without 3D there is usually nothing to show there
+        if (!uEnable3D && (uWideBG & 1) == 0) return vec4(0, 0, 0, 1);
+        if ((uWideBG & 2) == 0) layercol[1] = vec4(0);
+        if ((uWideBG & 4) == 0) layercol[2] = vec4(0);
+        if ((uWideBG & 8) == 0) layercol[3] = vec4(0);
     }
 
     ivec4 objflags;

@@ -817,6 +817,19 @@ static inline s64 WideTagShift(const GPU3D& gpu, s32 w)
     return 0;
 }
 
+// flat shapes without a texture that reach the edge of the regular picture, such as
+// sky gradients and color overlays, are extended to the edge of the wide one
+static inline s64 WideFillShift(const GPU3D& gpu, s32 x, s32 w)
+{
+    if (!gpu.GPU.WideMargin || !gpu.ProjMatrix[15] || w <= 0 || ((gpu.TexParam >> 26) & 0x7)) return 0;
+    if (gpu.Viewport[0] != 0 || gpu.Viewport[4] != 256) return 0;
+    s64 dist = x < 0 ? -(s64)x : (s64)x;
+    s64 diff = dist < w ? w - dist : dist - w;
+    if (diff > w / 256) return 0;
+    s64 shift = ((s64)w * gpu.GPU.WideMargin) / 128;
+    return x < 0 ? -shift : shift;
+}
+
 // returns by how much the view volume extends past the regular one along X
 // only done for fullscreen viewports, others keep their original bounds
 static inline int WideClipMargin(const GPU3D& gpu)
@@ -870,6 +883,8 @@ int ClipAgainstPlane(const GPU3D& gpu, Vertex* vertices, int nverts, int clipsta
     int prev, next;
     int c = clipstart;
     const int margin = (comp == 0) ? WideClipMargin(gpu) : 0;
+    // one more pixel, so rounding doesn't leave a gap at the right edge
+    const int right = margin ? margin + 1 : 0;
 
     if (clipstart == 2)
     {
@@ -883,21 +898,21 @@ int ClipAgainstPlane(const GPU3D& gpu, Vertex* vertices, int nverts, int clipsta
         next = i+1; if (next >= nverts) next = 0;
 
         Vertex vtx = vertices[i];
-        if (vtx.Position[comp] > ClipLimit<comp>(vtx.Position[3], margin))
+        if (vtx.Position[comp] > ClipLimit<comp>(vtx.Position[3], right))
         {
             if ((comp == 2) && (!(gpu.CurPolygonAttr & (1<<12)))) return 0;
 
             Vertex* vprev = &vertices[prev];
-            if (vprev->Position[comp] <= ClipLimit<comp>(vprev->Position[3], margin))
+            if (vprev->Position[comp] <= ClipLimit<comp>(vprev->Position[3], right))
             {
-                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vprev, margin);
+                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vprev, right);
                 c++;
             }
 
             Vertex* vnext = &vertices[next];
-            if (vnext->Position[comp] <= ClipLimit<comp>(vnext->Position[3], margin))
+            if (vnext->Position[comp] <= ClipLimit<comp>(vnext->Position[3], right))
             {
-                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vnext, margin);
+                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vnext, right);
                 c++;
             }
         }
@@ -1415,7 +1430,11 @@ void GPU3D::SubmitVertex() noexcept
     vertextrans->Position[3] = (vertex[0]*ClipMatrix[3] + vertex[1]*ClipMatrix[7] + vertex[2]*ClipMatrix[11] + vertex[3]*ClipMatrix[15]) >> 12;
 
     if (!ProjMatrix[15]) WideWorld = IsWideProjection(*this);
-    else vertextrans->Position[0] += WideTagShift(*this, vertextrans->Position[3]);
+    else
+    {
+        vertextrans->Position[0] += WideTagShift(*this, vertextrans->Position[3]);
+        vertextrans->Position[0] += WideFillShift(*this, vertextrans->Position[0], vertextrans->Position[3]);
+    }
 
     // this probably shouldn't be.
     // the way color is handled during clipping needs investigation. TODO
