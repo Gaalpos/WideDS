@@ -52,6 +52,12 @@ The games were tried in order of popularity, with automated runs and by looking 
 | The Legendary Starfy | USA | Playable | The first level. The background is wide, but the ground isn't: the game only loads a little more than the 4:3 picture. |
 | Contra 4 | USA | Side by side | The first level, which spans both screens. |
 | Rayman DS | Europe | Started | Title and menus, which are in 3D. |
+| Castlevania: Order of Ecclesia | Europe | Side by side | Naming and the first room. |
+| Phantasy Star 0 | Europe | Started | Creating a character only. |
+| Donkey Kong: Jungle Climber | Europe | Side by side | The first level, which spans both screens. |
+| Chibi-Robo! Park Patrol | USA | Started | The opening. It is shown inside a television, which only covers the 4:3 part, so the 3D scene also appears around it. |
+| Need for Speed: Most Wanted | Europe | Great | The start of a race. The small screen covers part of the clock. |
+| Solatorobo: Red the Hunter | Europe | Great | Opening and the first area. Some opening scenes have ragged sides, because the pictures end there. |
 
 ## Mario Kart DS
 

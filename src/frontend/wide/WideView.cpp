@@ -56,8 +56,10 @@ static const Profile Profiles[] =
     {"YVI", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false},
     // Contra 4: the levels span both screens
     {"YCT", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
-    // Castlevania: Dawn of Sorrow
+    // Castlevania: Dawn of Sorrow, Portrait of Ruin and Order of Ecclesia
     {"ACV", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"ACB", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"YR9", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
 };
 
 static const Profile* CurProfile = nullptr;
