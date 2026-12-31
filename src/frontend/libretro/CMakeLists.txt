@@ -6,7 +6,7 @@ add_library(wideds_libretro SHARED
     ../wide/WideView.cpp
     ../wide/Platform.cpp
     ../glad/glad.c)
-set_target_properties(wideds_libretro PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden)
+set_target_properties(wideds_libretro PROPERTIES PREFIX "" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}" C_VISIBILITY_PRESET hidden CXX_VISIBILITY_PRESET hidden)
 if (ANDROID)
     # the name RetroArch expects there
     set_target_properties(wideds_libretro PROPERTIES OUTPUT_NAME "wideds_libretro_android")

@@ -79,15 +79,16 @@ static int WorldScreen = 0;         // which screen has the world: 0 = top, 1 = 
 
 // a small copy of a screen on its way from the GPU. waiting for it would be slow, so it's used a few frames later
 struct Probe { GLuint PBO = 0; int Layer = 0, Wait = 0; bool Busy = false; };
-static Probe WorldProbe, OverlayProbe;
+static Probe WorldProbe, ScreenProbe[2];
 static const u8* ReadSmall(Probe& p, int layer, bool wide);
 
 static struct
 {
     int DualFrames, Pending, Frames, Against;
     Scene Last;
-    bool World, Blank;
-    int BlankWait;
+    bool World;
+    struct { bool Empty; int Wait, For; } Screen[2];
+    int Single; // menus: 1 + the only screen that is worth showing, or 0 for both
 } State;
 
 void ResetScene()
@@ -172,7 +173,7 @@ bool InitGL()
 void DropGL()
 {
     BlitProg = CursorProg = BlitVAO = SmallFB = SmallTex = 0;
-    WorldProbe = OverlayProbe = {};
+    WorldProbe = ScreenProbe[0] = ScreenProbe[1] = {};
 }
 
 void FreeGL()
@@ -182,7 +183,7 @@ void FreeGL()
     if (BlitVAO) glDeleteVertexArrays(1, &BlitVAO);
     if (SmallFB) glDeleteFramebuffers(1, &SmallFB);
     if (SmallTex) glDeleteTextures(1, &SmallTex);
-    for (Probe* p : {&WorldProbe, &OverlayProbe}) if (p->PBO) glDeleteBuffers(1, &p->PBO);
+    for (Probe* p : {&WorldProbe, &ScreenProbe[0], &ScreenProbe[1]}) if (p->PBO) glDeleteBuffers(1, &p->PBO);
     DropGL();
 }
 
@@ -328,16 +329,50 @@ static bool SidesFilled(const u8* px, bool& uniform)
     return !(empty && cut > SmallH * 2 * 0.4f);
 }
 
-// whether a screen is just one color, for example because the game isn't using it
-static bool IsBlank(int layer)
+// whether there is nothing to see on a screen, for example because the game isn't using it:
+// just one color, or colors that change slowly
+static bool NothingToSee(const u8* px)
 {
-    if (!Cfg.EveryFrame && !OverlayProbe.Busy && State.BlankWait-- > 0) return State.Blank;
-    if (const u8* px = ReadSmall(OverlayProbe, layer, false))
+    auto differs = [&](int a, int b, int limit)
     {
-        State.Blank = OneColor(px, 0, SmallW);
-        State.BlankWait = 5;
+        for (int c = 0; c < 3; c++) if (abs(px[a * 4 + c] - px[b * 4 + c]) > limit) return true;
+        return false;
+    };
+    for (int y = 0; y < SmallH; y++)
+        for (int x = 0; x < SmallW; x++)
+        {
+            int at = y * SmallW + x;
+            if (x + 1 < SmallW && differs(at, at + 1, 6)) return false;
+            if (y + 1 < SmallH && differs(at, at + SmallW, 20)) return false;
+        }
+    return true;
+}
+
+static bool IsEmpty(int layer)
+{
+    auto& st = State.Screen[layer];
+    if (st.Empty) st.For++; else st.For = 0;
+    if (!Cfg.EveryFrame && !ScreenProbe[layer].Busy && st.Wait-- > 0) return st.Empty;
+    if (const u8* px = ReadSmall(ScreenProbe[layer], layer, false))
+    {
+        st.Empty = NothingToSee(px);
+        st.Wait = 5;
     }
-    return State.Blank;
+    return st.Empty;
+}
+
+// in menus, both screens are next to each other. if the game leaves one of them empty for a
+// while, the other can have all the room
+static int SingleScreen()
+{
+    bool empty[2] = {IsEmpty(0), IsEmpty(1)};
+    if (empty[0] && empty[1]) return State.Single; // fading
+    for (int i = 0; i < 2; i++)
+    {
+        if (empty[i] && State.Screen[i].For >= 60) State.Single = 1 + (1 - i);
+        else if (!empty[i] && State.Single == 1 + (1 - i)) State.Single = 0;
+    }
+    return State.Single;
 }
 
 void Present(GLuint target)
@@ -346,7 +381,8 @@ void Present(GLuint target)
     bool wantoverlay = Cfg.Overlay == Overlay_Corner || Cfg.Overlay == Overlay_Large;
     bool screenratio43 = (float)WinW / WinH <= 1.5f;
     // on a 4:3 screen, menus don't have room for both screens at full size either
-    bool overlay = wantoverlay && (CurScene == Scene_World || (CurScene == Scene_Menu && screenratio43)) && !IsBlank(1 - WorldScreen);
+    bool overlay = wantoverlay && (CurScene == Scene_World || (CurScene == Scene_Menu && screenratio43)) && !IsEmpty(1 - WorldScreen);
+    int single = wantoverlay && CurScene == Scene_Menu && !screenratio43 ? SingleScreen() : 0;
 
     void *tex = nullptr, *unused = nullptr;
     DS->GPU.GetFramebuffers(&tex, &unused);
@@ -375,7 +411,12 @@ void Present(GLuint target)
         else
         {
             Rect m = Fit(wide);
-            if (CurScene == Scene_Menu && Cfg.Overlay != Overlay_Off && !screenratio43)
+            if (single)
+            {
+                TouchArea = Fit(256.f / 192.f);
+                Blit(single - 1, TouchArea, false, 1);
+            }
+            else if (CurScene == Scene_Menu && Cfg.Overlay != Overlay_Off && !screenratio43)
             {
                 // menus: both screens next to each other, as large as possible
                 Rect both = Fit(2 * 256.f / 192.f);
