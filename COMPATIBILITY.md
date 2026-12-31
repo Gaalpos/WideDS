@@ -36,12 +36,22 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Sonic Rush | Europe | Side by side | Start of the first zone. |
 | Sonic Rush Adventure | Europe (Rev 1) | Side by side | Introduction and the first tutorial. |
 | Super Princess Peach | Europe | Side by side | Level 1-1, and saving. |
-| Final Fantasy: The 4 Heroes of Light | Europe | Great | Naming and the first house. |
+| Final Fantasy: The 4 Heroes of Light | Europe | Great | The first house and the area outside. No fights yet. |
 | Final Fantasy Crystal Chronicles: Echoes of Time | Europe | Started | Settings menus only. |
 | Final Fantasy Tactics A2 | Europe | Started | Naming only. |
 | Castlevania: Portrait of Ruin | Europe | Started | Title and menus. |
 | Kingdom Hearts Re:coded | Europe | Great | The first tutorial area. In the pause menu, the small second screen covers part of the text. |
 | Advance Wars: Dual Strike | Europe | Side by side | Menus only. |
+| Grand Theft Auto: Chinatown Wars | Europe | Started | Menus and the opening scene. The black bars of the scene don't reach the sides, which show more of the sky. |
+| Chrono Trigger | Europe | Side by side | Opening and the first room. |
+| LEGO Harry Potter: Years 1-4 | Europe | Great | The first hall. |
+| LEGO Batman: The Videogame | Europe | Great | Title and the Batcave. |
+| Phoenix Wright: Ace Attorney | Europe | Side by side | Opening and the start of the first case. The title of the episode is large while the story is told in the small screen. |
+| Fire Emblem: Shadow Dragon | Europe | Playable | The first maps. The map ends before the left side, which can show a grey area. |
+| Castlevania: Dawn of Sorrow | USA, with a D-pad patch | Side by side | Opening and the first fight. |
+| The Legendary Starfy | USA | Playable | The first level. The background is wide, but the ground isn't: the game only loads a little more than the 4:3 picture. |
+| Contra 4 | USA | Side by side | The first level, which spans both screens. |
+| Rayman DS | Europe | Started | Title and menus, which are in 3D. |
 
 ## Mario Kart DS
 

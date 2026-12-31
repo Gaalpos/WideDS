@@ -32,11 +32,12 @@ static GLint LocRect, LocSrc, LocLayer, LocAlpha, LocCursorRect, LocCursorColor;
 // so other versions of the game are left alone.
 struct AspectPatch { u32 Addr, Before, After; };
 
-struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; int MainScreen; bool OnlyMain; };
+struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; int MainScreen; bool OnlyMain; bool Flat = false; };
 // OverlayY: height of the small screen, from 0 (top) to 1 (bottom)
 // WideBG: 2D background layers that continue outside of the regular picture
 // MainScreen: where the action is when the world spans both screens: 0 = top, 1 = bottom
 // OnlyMain: the other screen has nothing but more of the same view, so it can be left out
+// Flat: a 2D game that uses 3D only for effects. always shows both screens side by side
 static const Profile Profiles[] =
 {
     // Mario Kart DS: item box and position on the left, lap counter on the right.
@@ -53,6 +54,10 @@ static const Profile Profiles[] =
     {"YIV", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false},
     {"YV5", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false},
     {"YVI", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false},
+    // Contra 4: the levels span both screens
+    {"YCT", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    // Castlevania: Dawn of Sorrow
+    {"ACV", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
 };
 
 static const Profile* CurProfile = nullptr;
@@ -120,7 +125,7 @@ void UpdateScene()
 
     Scene s = Scene_Menu;
     if (st.DualFrames) s = Scene_DualWorld;
-    else if (((cnt >> 16) & 3) == 1 && ((cnt & (1<<3)) || (DS->GPU.WideBG & 1)))
+    else if (!(CurProfile && CurProfile->Flat) && ((cnt >> 16) & 3) == 1 && ((cnt & (1<<3)) || (DS->GPU.WideBG & 1)))
     {
         // 3D is also used for menus and models in front of a 2D background. it is only a
         // world that can be shown wide if there is something to see in the extra area
@@ -438,6 +443,12 @@ void Present(GLuint target)
     bool overlay = wantoverlay && (CurScene != Scene_Menu || screenratio43) &&
                    !(CurScene == Scene_DualWorld && CurProfile && CurProfile->OnlyMain) && !IsEmpty(1 - WorldScreen);
     int single = wantoverlay && CurScene == Scene_Menu && !screenratio43 ? SingleScreen() : 0;
+    // the game may leave the main screen empty for a while, and show a message on the other one
+    if (overlay && CurScene == Scene_World && IsEmpty(WorldScreen) && State.Screen[WorldScreen].For >= 80)
+    {
+        single = 2 - WorldScreen;
+        overlay = false;
+    }
 
     void *tex = nullptr, *unused = nullptr;
     DS->GPU.GetFramebuffers(&tex, &unused);
@@ -487,7 +498,7 @@ void Present(GLuint target)
                 glBindTexture(GL_TEXTURE_2D_ARRAY, *(GLuint*)tex);
             }
             else Blit(WorldScreen, m, !Cfg.Crop, 1);
-            if (WorldScreen == 1)
+            if (WorldScreen == 1 && !single)
             {
                 // the touch screen is the middle of the main picture
                 float w = m.h * 4 / 3;
