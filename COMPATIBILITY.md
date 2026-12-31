@@ -15,7 +15,7 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Game | Version | Status | What was tried, and notes |
 |---|---|---|---|
 | New Super Mario Bros. | Europe | Playable | World 1 map and the start of 1-1, both wide. A small wrong patch of ground shows at the left edge at the very start of the level. |
-| Pokémon Diamond | USA (Rev 13) | Started | Introduction and the first house. Small rooms have black sides, because there is nothing more to show. |
+| Pokémon Diamond | USA (Rev 13) | Great | Introduction, the first house and Twinleaf Town. No battles yet. Small rooms have black sides, because there is nothing more to show. The ground can have tiny dark specks, also without the wide view. |
 | Pokémon Platinum | USA (Rev 1) | Started | Introduction. |
 | Pokémon Black | USA | Great | Introduction, first room and the first two battles. |
 | Mario Kart DS | Europe | Great | All 32 race tracks. The course intros use both DS screens; the top one is shown, in 16:9. |
