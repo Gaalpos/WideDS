@@ -15,6 +15,8 @@ layout(std140) uniform ubCaptureConfig
     float uSrcBColorFactor;
 };
 
+uniform int uWideMargin;
+
 smooth in vec4 fTexcoord;
 
 out vec4 oColor;
@@ -41,6 +43,9 @@ void main()
         coordA.x += uSrcAOffset[line>>2][line&0x3];
         //coordA.x += GetSrcAPos(fTexcoord.z);
     }
+
+    // only the original 256 pixels get captured out of a wide picture
+    coordA.x = ((coordA.x * 256) + uWideMargin) / (256 + (uWideMargin * 2));
 
     if (uDstMode == 0)
     {

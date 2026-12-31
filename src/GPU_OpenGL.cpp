@@ -344,11 +344,18 @@ void GLRenderer::SetRenderSettings(RendererSettings& settings)
 
 void GLRenderer::SetScaleFactor(int scale)
 {
-    if (scale == ScaleFactor)
+    int width = (256 + GPU.WideMargin * 2) * scale;
+    if (scale == ScaleFactor && width == ScreenW)
         return;
 
     ScaleFactor = scale;
-    ScreenW = 256 * scale;
+    ScreenW = width;
+
+    glUseProgram(FPShader);
+    glUniform1i(glGetUniformLocation(FPShader, "uWideMargin"), GPU.WideMargin);
+    glUseProgram(CaptureShader);
+    glUniform1i(glGetUniformLocation(CaptureShader, "uWideMargin"), GPU.WideMargin);
+
     ScreenH = 192 * scale;
 
     const GLenum fbassign2[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};

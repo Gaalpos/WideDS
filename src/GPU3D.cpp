@@ -16,6 +16,7 @@
     with melonDS. If not, see http://www.gnu.org/licenses/.
 */
 
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <algorithm>
@@ -409,7 +410,7 @@ void GPU3D::DoSavestate(Savestate* file) noexcept
         vtx.DoSavestate(file);
     }
 
-    for(int i = 0; i < 2048*2; i++)
+    for(int i = 0; i < (int)MaxPolygons*2; i++)
     {
         Polygon* poly = &PolygonRAM[i];
 
@@ -491,8 +492,8 @@ void GPU3D::DoSavestate(Savestate* file) noexcept
         ClipMatrixDirty = true;
         UpdateClipMatrix();
 
-        CurVertexRAM = &VertexRAM[CurRAMBank ? 6144 : 0];
-        CurPolygonRAM = &PolygonRAM[CurRAMBank ? 2048 : 0];
+        CurVertexRAM = &VertexRAM[CurRAMBank ? MaxVertices : 0];
+        CurPolygonRAM = &PolygonRAM[CurRAMBank ? MaxPolygons : 0];
     }
 
     file->Var32(&RenderNumPolygons);
@@ -789,11 +790,55 @@ void GPU3D::StallPolygonPipeline(s32 delay, s32 nonstalldelay) noexcept
 
 
 
-template<int comp, s32 plane, bool attribs>
-void ClipSegment(Vertex* outbuf, Vertex* vin, Vertex* vout)
+// whether the game itself is using a perspective projection made for the wide
+// picture, because its camera was patched. in that case the view volume already
+// covers the whole width and only needs to be stretched back out to it.
+static inline bool IsWideProjection(const GPU3D& gpu)
 {
-    s64 factor_num = vin->Position[3] - (plane*vin->Position[comp]);
-    s32 factor_den = factor_num - (vout->Position[3] - (plane*vout->Position[comp]));
+    if (!gpu.GPU.WideMargin || gpu.Viewport[0] != 0 || gpu.Viewport[4] != 256) return false;
+    if (gpu.ProjMatrix[15] != 0 || gpu.ProjMatrix[0] <= 0) return false;
+    s64 expected = (s64)gpu.ProjMatrix[0] * (256 + (gpu.GPU.WideMargin * 2));
+    s64 diff = ((s64)gpu.ProjMatrix[5] * 192) - expected;
+    return (diff < 0 ? -diff : diff) < (expected / 50);
+}
+
+// returns how far to move a vertex along X (in clip space) if it is part of a tag
+static inline s64 WideTagShift(const GPU3D& gpu, s32 w)
+{
+    if (!gpu.WideWorld || !gpu.ProjMatrix[15] || !gpu.GPU.WideMargin) return 0;
+    if (gpu.Viewport[0] != 0 || gpu.Viewport[4] != 256) return 0;
+    for (auto& tag : gpu.GPU.WideTags)
+    {
+        if (gpu.PosMatrix[0] != tag.Scale) continue;
+        // point * (wide width / 256 - 1), from pixels to clip space
+        s64 point = (s64)gpu.PosMatrix[12] + tag.Offset;
+        return (point * (gpu.GPU.WideMargin * 2) * w) / ((s64)256 * 128 * 4096);
+    }
+    return 0;
+}
+
+// returns by how much the view volume extends past the regular one along X
+// only done for fullscreen viewports, others keep their original bounds
+static inline int WideClipMargin(const GPU3D& gpu)
+{
+    if (gpu.Viewport[0] != 0 || gpu.Viewport[4] != 256) return 0;
+    if (IsWideProjection(gpu)) return 0;
+    return gpu.GPU.WideMargin;
+}
+
+// view volume boundary for a given W
+template<int comp>
+static inline s32 ClipLimit(s32 w, int margin)
+{
+    if (comp != 0 || !margin) return w;
+    return (s32)(((s64)w * (128 + margin)) >> 7);
+}
+
+template<int comp, s32 plane, bool attribs>
+void ClipSegment(Vertex* outbuf, Vertex* vin, Vertex* vout, int margin)
+{
+    s64 factor_num = ClipLimit<comp>(vin->Position[3], margin) - (plane*vin->Position[comp]);
+    s32 factor_den = factor_num - (ClipLimit<comp>(vout->Position[3], margin) - (plane*vout->Position[comp]));
 
 #define INTERPOLATE(var)  { outbuf->var = (vin->var + ((vout->var - vin->var) * factor_num) / factor_den); }
 
@@ -801,7 +846,7 @@ void ClipSegment(Vertex* outbuf, Vertex* vin, Vertex* vout)
     if (comp != 1) INTERPOLATE(Position[1]);
     if (comp != 2) INTERPOLATE(Position[2]);
     INTERPOLATE(Position[3]);
-    outbuf->Position[comp] = plane*outbuf->Position[3];
+    outbuf->Position[comp] = plane*ClipLimit<comp>(outbuf->Position[3], margin);
 
     if (attribs)
     {
@@ -824,6 +869,7 @@ int ClipAgainstPlane(const GPU3D& gpu, Vertex* vertices, int nverts, int clipsta
     Vertex temp[10];
     int prev, next;
     int c = clipstart;
+    const int margin = (comp == 0) ? WideClipMargin(gpu) : 0;
 
     if (clipstart == 2)
     {
@@ -837,21 +883,21 @@ int ClipAgainstPlane(const GPU3D& gpu, Vertex* vertices, int nverts, int clipsta
         next = i+1; if (next >= nverts) next = 0;
 
         Vertex vtx = vertices[i];
-        if (vtx.Position[comp] > vtx.Position[3])
+        if (vtx.Position[comp] > ClipLimit<comp>(vtx.Position[3], margin))
         {
             if ((comp == 2) && (!(gpu.CurPolygonAttr & (1<<12)))) return 0;
 
             Vertex* vprev = &vertices[prev];
-            if (vprev->Position[comp] <= vprev->Position[3])
+            if (vprev->Position[comp] <= ClipLimit<comp>(vprev->Position[3], margin))
             {
-                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vprev);
+                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vprev, margin);
                 c++;
             }
 
             Vertex* vnext = &vertices[next];
-            if (vnext->Position[comp] <= vnext->Position[3])
+            if (vnext->Position[comp] <= ClipLimit<comp>(vnext->Position[3], margin))
             {
-                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vnext);
+                ClipSegment<comp, 1, attribs>(&temp[c], &vtx, vnext, margin);
                 c++;
             }
         }
@@ -866,19 +912,19 @@ int ClipAgainstPlane(const GPU3D& gpu, Vertex* vertices, int nverts, int clipsta
         next = i+1; if (next >= nverts) next = 0;
 
         Vertex vtx = temp[i];
-        if (vtx.Position[comp] < -vtx.Position[3])
+        if (vtx.Position[comp] < -ClipLimit<comp>(vtx.Position[3], margin))
         {
             Vertex* vprev = &temp[prev];
-            if (vprev->Position[comp] >= -vprev->Position[3])
+            if (vprev->Position[comp] >= -ClipLimit<comp>(vprev->Position[3], margin))
             {
-                ClipSegment<comp, -1, attribs>(&vertices[c], &vtx, vprev);
+                ClipSegment<comp, -1, attribs>(&vertices[c], &vtx, vprev, margin);
                 c++;
             }
 
             Vertex* vnext = &temp[next];
-            if (vnext->Position[comp] >= -vnext->Position[3])
+            if (vnext->Position[comp] >= -ClipLimit<comp>(vnext->Position[3], margin))
             {
-                ClipSegment<comp, -1, attribs>(&vertices[c], &vtx, vnext);
+                ClipSegment<comp, -1, attribs>(&vertices[c], &vtx, vnext, margin);
                 c++;
             }
         }
@@ -1074,7 +1120,9 @@ void GPU3D::SubmitPolygon() noexcept
 
     // reject the polygon if it's not going to fit in polygon/vertex RAM
 
-    if (NumPolygons >= 2048 || NumVertices+nverts > 6144)
+    u32 maxpolys = GPU.WideMargin ? MaxPolygons : HWMaxPolygons;
+    u32 maxverts = GPU.WideMargin ? MaxVertices : HWMaxVertices;
+    if (NumPolygons >= maxpolys || NumVertices+nverts > maxverts)
     {
         LastStripPolygon = NULL;
         DispCnt |= (1<<13);
@@ -1082,6 +1130,8 @@ void GPU3D::SubmitPolygon() noexcept
     }
 
     // compute screen coordinates
+
+    const bool wideproj = IsWideProjection(*this);
 
     for (int i = clipstart; i < nverts; i++)
     {
@@ -1132,6 +1182,22 @@ void GPU3D::SubmitPolygon() noexcept
 
             vtx->HiresPosition[0] = posX & 0x1FFF;
             vtx->HiresPosition[1] = posY & 0xFFF;
+        }
+
+        if (GPU.WideMargin)
+        {
+            // widescreen: X coordinates are relative to the left edge of the wide
+            // picture, which also keeps them positive
+            s64 origin = wideproj ? 0 : (Viewport[0] + GPU.WideMargin);
+            s64 width = wideproj ? (256 + (GPU.WideMargin * 2)) : Viewport[4];
+            s64 hires = origin << 4;
+            if (w != 0)
+                hires = ((((s64)vtx->Position[0] + w) * width << 4) + (origin << 5) * w) / ((s64)w << 1);
+
+            s64 maxpos = 256 + (GPU.WideMargin * 2);
+            hires = std::clamp<s64>(hires, 0, maxpos << 4);
+            vtx->HiresPosition[0] = (s32)hires;
+            vtx->FinalPosition[0] = (s32)(hires >> 4);
         }
     }
 
@@ -1347,6 +1413,9 @@ void GPU3D::SubmitVertex() noexcept
     vertextrans->Position[1] = (vertex[0]*ClipMatrix[1] + vertex[1]*ClipMatrix[5] + vertex[2]*ClipMatrix[9] + vertex[3]*ClipMatrix[13]) >> 12;
     vertextrans->Position[2] = (vertex[0]*ClipMatrix[2] + vertex[1]*ClipMatrix[6] + vertex[2]*ClipMatrix[10] + vertex[3]*ClipMatrix[14]) >> 12;
     vertextrans->Position[3] = (vertex[0]*ClipMatrix[3] + vertex[1]*ClipMatrix[7] + vertex[2]*ClipMatrix[11] + vertex[3]*ClipMatrix[15]) >> 12;
+
+    if (!ProjMatrix[15]) WideWorld = IsWideProjection(*this);
+    else vertextrans->Position[0] += WideTagShift(*this, vertextrans->Position[3]);
 
     // this probably shouldn't be.
     // the way color is handled during clipping needs investigation. TODO
@@ -2487,8 +2556,8 @@ void GPU3D::VBlank() noexcept
         if (FlushRequest)
         {
             CurRAMBank = CurRAMBank?0:1;
-            CurVertexRAM = &VertexRAM[CurRAMBank ? 6144 : 0];
-            CurPolygonRAM = &PolygonRAM[CurRAMBank ? 2048 : 0];
+            CurVertexRAM = &VertexRAM[CurRAMBank ? MaxVertices : 0];
+            CurPolygonRAM = &PolygonRAM[CurRAMBank ? MaxPolygons : 0];
 
             NumVertices = 0;
             NumPolygons = 0;
@@ -2617,9 +2686,9 @@ u16 GPU3D::Read16(u32 addr) noexcept
         }
 
     case 0x04000604:
-        return NumPolygons;
+        return std::min(NumPolygons, HWMaxPolygons);
     case 0x04000606:
-        return NumVertices;
+        return std::min(NumVertices, HWMaxVertices);
 
     case 0x04000630: return VecTestResult[0];
     case 0x04000632: return VecTestResult[1];
@@ -2655,7 +2724,7 @@ u32 GPU3D::Read32(u32 addr) noexcept
         }
 
     case 0x04000604:
-        return NumPolygons | (NumVertices << 16);
+        return std::min(NumPolygons, HWMaxPolygons) | (std::min(NumVertices, HWMaxVertices) << 16);
 
     case 0x04000620: return PosTestResult[0];
     case 0x04000624: return PosTestResult[1];

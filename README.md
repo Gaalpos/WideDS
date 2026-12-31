@@ -1,71 +1,53 @@
-<p align="center"><img src="https://raw.githubusercontent.com/melonDS-emu/melonDS/master/res/icon/melon_128x128.png"></p>
-<h2 align="center"><b>melonDS</b></h2>
-<p align="center">
-<a href="http://melonds.kuribo64.net/" alt="melonDS website"><img src="https://img.shields.io/badge/website-melonds.kuribo64.net-%2331352e.svg"></a>
-<a href="http://melonds.kuribo64.net/downloads.php" alt="Release: 1.1"><img src="https://img.shields.io/badge/release-1.1-%235c913b.svg"></a>
-<a href="https://www.gnu.org/licenses/gpl-3.0" alt="License: GPLv3"><img src="https://img.shields.io/badge/License-GPL%20v3-%23ff554d.svg"></a>
-<a href="https://kiwiirc.com/client/irc.badnik.net/?nick=IRC-Source_?#melonds" alt="IRC channel: #melonds"><img src="https://img.shields.io/badge/IRC%20chat-%23melonds-%23dd2e44.svg"></a>
-<a href="https://discord.gg/pAMAtExcqV" alt="Discord"><img src="https://img.shields.io/badge/Discord-Kuribo64-7289da?logo=discord&logoColor=white"></a>
-<br>
-<a href="https://github.com/melonDS-emu/melonDS/actions/workflows/build-windows.yml?query=event%3Apush"><img src="https://github.com/melonDS-emu/melonDS/actions/workflows/build-windows.yml/badge.svg" /></a>
-<a href="https://github.com/melonDS-emu/melonDS/actions/workflows/build-ubuntu.yml?query=event%3Apush"><img src="https://github.com/melonDS-emu/melonDS/actions/workflows/build-ubuntu.yml/badge.svg" /></a>
-<a href="https://github.com/melonDS-emu/melonDS/actions/workflows/build-macos.yml?query=event%3Apush"><img src="https://github.com/melonDS-emu/melonDS/actions/workflows/build-macos.yml/badge.svg" /></a>
-<a href="https://github.com/melonDS-emu/melonDS/actions/workflows/build-bsd.yml?query=event%3Apush"><img src="https://github.com/melonDS-emu/melonDS/actions/workflows/build-bsd.yml/badge.svg" /></a>
-</p>
-DS emulator, sorta
+# WideDS
 
-The goal is to do things right and fast, akin to blargSNES (but hopefully better). But also to, you know, have a fun challenge :)
-<hr>
+A Nintendo DS emulator for Windows that plays games on **one screen in true 16:9 (or 4:3), without stretching**. The extra width is not a zoom or a crop: the emulator renders more of the game world.
 
-## How to use
+WideDS is an unofficial fork of [melonDS](https://github.com/melonDS-emu/melonDS), which does all the actual DS emulation. It is not affiliated with or supported by the melonDS team or Nintendo.
 
-Firmware boot (not direct boot) requires a BIOS/firmware dump from an original DS or DS Lite.
-DS firmwares dumped from a DSi or 3DS aren't bootable and only contain configuration data, thus they are only suitable when booting games directly.
+See [COMPATIBILITY.md](COMPATIBILITY.md) for the games that have been tried.
 
-### Possible firmware sizes
+## How it works
 
- * 128KB: DSi/3DS DS-mode firmware (reduced size due to lacking bootcode)
- * 256KB: regular DS firmware
- * 512KB: iQue DS firmware
+- The 3D view is widened from 256x192 to 342x192, at a higher internal resolution. The center matches the original picture.
+- The second screen becomes an overlay while playing, and sits next to the main screen in menus.
+- A small profile per game moves the HUD to the edges and tells the game's own camera about the wider view, so objects don't pop in at the sides. Games without a profile may load, but expect visual problems.
 
-DS BIOS dumps from a DSi or 3DS can be used with no compatibility issues. DSi BIOS dumps (in DSi mode) are not compatible. Or maybe they are. I don't know.
+## Building
 
-As for the rest, the interface should be pretty straightforward. If you have a question, don't hesitate to ask, though!
+You need Windows 10 or 11, a graphics driver with OpenGL 4.3, and Visual Studio with the C++ desktop tools (including CMake).
 
-## How to build
-See [BUILD.md](./BUILD.md) for build instructions.
+```
+tools-wide\build.bat
+```
 
-## TODO LIST
+The program is written to `WideDS\WideDS.exe`. Its saves go in `WideDS\data`, so don't delete that folder.
 
- * better DSi emulation
- * better OpenGL rendering
- * netplay
- * the impossible quest of pixel-perfect 3D graphics
- * support for rendering screens to separate windows
- * emulating some fancy addons
- * other non-core shit (debugger, graphics viewers, etc)
+No games are included. Use dumps of cartridges you own.
 
-### TODO LIST FOR LATER (low priority)
+## Controls
 
- * big-endian compatibility (Wii, etc)
- * LCD refresh time (used by some games for blending effects)
- * any feature you can eventually ask for that isn't outright stupid
+| Key | Action |
+|---|---|
+| Arrows, `X` / `Z` / `S` / `A` | D-pad, A / B / X / Y |
+| `Q` / `W`, `Enter`, right `Shift` | L / R, Start, Select |
+| Mouse on the second screen | Touch |
+| `Tab` | Second screen: small, large, off, or shown alone |
+| `F1` | Switch between 16:9 and 4:3 |
+| `F5` / `F7` | Save / load state |
+| `F11` | Fullscreen |
 
-## Credits
+Xbox-style controllers are supported in the code, but haven't been tested yet. Start with `--mute` to turn the sound off.
 
- * Martin for GBAtek, a good piece of documentation
- * Cydrak for the extra 3D GPU research
- * limittox for the icon
- * All of you comrades who have been testing melonDS, reporting issues, suggesting shit, etc
+## Limitations
 
-## Licenses
+- No multiplayer, Wi-Fi or microphone.
+- Save states are not compatible with melonDS.
+- Scenes that use 3D on both screens at once are shown in 4:3.
 
-[![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](http://www.gnu.org/licenses/gpl-3.0.en.html)
+## About the changes
 
-melonDS is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+The WideDS changes were written with the help of AI (Claude). melonDS does not accept AI contributions, so **please don't submit code from this fork to melonDS, and don't report WideDS problems there**.
 
-### External
-* Images used in the Input Config Dialog - see `src/frontend/qt_sdl/InputConfig/resources/LICENSE.md`
+## License
+
+GPLv3 or later, the same as melonDS. See [LICENSE](LICENSE). The original README is kept in [README-melonDS.md](README-melonDS.md).

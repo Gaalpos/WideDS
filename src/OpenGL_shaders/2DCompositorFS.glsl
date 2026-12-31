@@ -50,6 +50,7 @@ layout(std140) uniform ubCompositorConfig
 };
 
 uniform int uScaleFactor;
+uniform int uWideMargin;
 
 smooth in vec4 fTexcoord;
 
@@ -90,6 +91,12 @@ vec4 BG0CalcAndFetch(vec2 coord, int line)
 {
     ivec2 bgoffset = uScanline[line].BGOffset[0];
     vec2 bgpos = vec2(bgoffset.xy) + coord;
+
+    if (uEnable3D)
+    {
+        // the 3D layer is as wide as the output
+        return BG0Fetch((bgpos + vec2(uWideMargin, 0)) / vec2(256 + (uWideMargin * 2), 192));
+    }
 
     if (uScanline[line].BGMosaicEnable[0])
     {
@@ -218,8 +225,8 @@ void CalcSpriteMosaic(in ivec2 coord, out ivec4 objflags, out vec4 objcolor)
         else
         {
             int mosx = texelFetch(MosaicTex, ivec2(curpos.x, uScanline[curpos.y].MosaicSize.z), 0).r;
-            vec4 color = texelFetch(OBJLayerTex, ivec3(curpos * uScaleFactor, 0), 0);
-            ivec4 flags = ivec4(texelFetch(OBJLayerTex, ivec3(curpos * uScaleFactor, 1), 0) * 255.0);
+            vec4 color = texelFetch(OBJLayerTex, ivec3((curpos + ivec2(uWideMargin, 0)) * uScaleFactor, 0), 0);
+            ivec4 flags = ivec4(texelFetch(OBJLayerTex, ivec3((curpos + ivec2(uWideMargin, 0)) * uScaleFactor, 1), 0) * 255.0);
 
             bool latch = false;
             if (mosx == 0)
@@ -244,11 +251,14 @@ vec4 CompositeLayers()
 {
     ivec2 coord = ivec2(fTexcoord.zw);
     vec2 bgcoord = vec2(fTexcoord.x, fract(fTexcoord.y));
-    int xpos = int(fTexcoord.x);
+    int xpos = clamp(int(floor(fTexcoord.x)), 0, 255);
+    // windows that end right at the screen edge should cover the wide area too
+    if (uWideMargin > 0) xpos = clamp(xpos, 2, 253);
     int line = int(fTexcoord.y);
+    bool outside = (fTexcoord.x < 0) || (fTexcoord.x >= 256);
 
     if (uScanline[line].MosaicSize.x > 0)
-        MosaicX = texelFetch(MosaicTex, ivec2(bgcoord.x, uScanline[line].MosaicSize.x), 0).r;
+        MosaicX = texelFetch(MosaicTex, ivec2(clamp(bgcoord.x, 0, 255), uScanline[line].MosaicSize.x), 0).r;
 
     ivec4 col1 = ivec4(ConvertColor(uScanline[line].BackColor), 0x20);
     int mask1 = 0x20;
@@ -261,6 +271,16 @@ vec4 CompositeLayers()
     layercol[1] = BG1CalcAndFetch(bgcoord, line);
     layercol[2] = BG2CalcAndFetch(bgcoord, line);
     layercol[3] = BG3CalcAndFetch(bgcoord, line);
+
+    if (outside)
+    {
+        // widescreen area: only the 3D scene and sprites extend into it
+        // without 3D there is nothing to show there
+        if (!uEnable3D) return vec4(0, 0, 0, 1);
+        layercol[1] = vec4(0);
+        layercol[2] = vec4(0);
+        layercol[3] = vec4(0);
+    }
 
     ivec4 objflags;
     if (uScanline[line].MosaicSize.z > 0)

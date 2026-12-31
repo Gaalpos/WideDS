@@ -335,7 +335,8 @@ void GLRenderer3D::SetScaleFactor(int scale) noexcept
 
 void GLRenderer3D::SetRenderSettings(int scale, bool betterpolygons) noexcept
 {
-    if (betterpolygons == BetterPolygons && scale == ScaleFactor)
+    int width = (256 + GPU.WideMargin * 2) * scale;
+    if (betterpolygons == BetterPolygons && scale == ScaleFactor && width == ScreenW)
         return;
 
     // TODO set it for 2D renderer
@@ -343,7 +344,7 @@ void GLRenderer3D::SetRenderSettings(int scale, bool betterpolygons) noexcept
     ScaleFactor = scale;
     BetterPolygons = betterpolygons;
 
-    ScreenW = 256 * scale;
+    ScreenW = width;
     ScreenH = 192 * scale;
 
     glBindTexture(GL_TEXTURE_2D, ColorBufferTex);
@@ -1420,6 +1421,7 @@ void GLRenderer3D::RenderFrame()
 
         glUniform2f(ClearBitmapULoc[0], bitmapoffset[0], bitmapoffset[1]);
         glUniform1ui(ClearBitmapULoc[1], polyid);
+        glUniform1f(glGetUniformLocation(ClearShaderBitmap, "uWideScale"), (float)ScreenW / (256.f * ScaleFactor));
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, ClearBitmapTex[0]);

@@ -451,17 +451,21 @@ void GLRenderer2D::PostSavestate()
 
 void GLRenderer2D::SetScaleFactor(int scale)
 {
-    if (scale == ScaleFactor)
+    int width = (256 + GPU.WideMargin * 2) * scale;
+    if (scale == ScaleFactor && width == ScreenW)
         return;
 
     ScaleFactor = scale;
-    ScreenW = 256 * scale;
+    ScreenW = width;
     ScreenH = 192 * scale;
 
     const GLenum fbassign2[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
 
     glUseProgram(CompositorShader);
     glUniform1i(CompositorScaleULoc, ScaleFactor);
+    glUniform1i(glGetUniformLocation(CompositorShader, "uWideMargin"), GPU.WideMargin);
+    glUseProgram(SpriteShader);
+    glUniform1i(glGetUniformLocation(SpriteShader, "uWideMargin"), GPU.WideMargin);
 
     glBindTexture(GL_TEXTURE_2D_ARRAY, OBJLayerTex);
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, ScreenW, ScreenH, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
@@ -1710,6 +1714,16 @@ void GLRenderer2D::RenderSprites(bool window, int ystart, int yend)
         s32 ypos = sprite.Position[1];
         s32 boundwidth = sprite.BoundSize[0];
         s32 boundheight = sprite.BoundSize[1];
+
+        if (GPU.WideMargin && GPU2D.Num == 0 && (DispCnt & (1<<3)) && !(DispCnt & 0xE00))
+        {
+            // widescreen: anchor HUD elements to the edges of the picture
+            s32 center = xpos + (boundwidth / 2);
+            s32 middle = (ypos & 0xFF) + (boundheight / 2);
+            if (middle >= GPU.WideHUD[2] && middle < GPU.WideHUD[3]) {}
+            else if (center < GPU.WideHUD[0]) xpos -= GPU.WideMargin;
+            else if (center >= GPU.WideHUD[1]) xpos += GPU.WideMargin;
+        }
 
         bool yc0 = ((ypos + boundheight) > ystart) && (ypos < yend);
         bool yc1 = (((ypos&0xFF) + boundheight) > ystart) && ((ypos&0xFF) < yend);

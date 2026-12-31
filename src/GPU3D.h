@@ -88,6 +88,13 @@ class NDS;
 class GPU3D
 {
 public:
+    // limits of the real hardware
+    static constexpr u32 HWMaxPolygons = 2048;
+    static constexpr u32 HWMaxVertices = 6144;
+    // a wider view contains more geometry, so widescreen gets twice the room
+    static constexpr u32 MaxPolygons = HWMaxPolygons * 2;
+    static constexpr u32 MaxVertices = HWMaxVertices * 2;
+
     GPU3D(melonDS::GPU& gpu) noexcept;
     ~GPU3D() noexcept = default;
     void Reset() noexcept;
@@ -210,6 +217,7 @@ public:
     s32 VecMatrix[16] {};
     s32 TexMatrix[16] {};
 
+    bool WideWorld = false; // whether the last perspective projection was a wide one
     s32 ClipMatrix[16] {};
     bool ClipMatrixDirty = false;
 
@@ -302,8 +310,8 @@ public:
     Polygon* LastStripPolygon = nullptr;
     u32 NumOpaquePolygons = 0;
 
-    Vertex VertexRAM[6144 * 2] {};
-    Polygon PolygonRAM[2048 * 2] {};
+    Vertex VertexRAM[MaxVertices * 2] {};
+    Polygon PolygonRAM[MaxPolygons * 2] {};
 
     Vertex* CurVertexRAM = nullptr;
     Polygon* CurPolygonRAM = nullptr;
@@ -311,7 +319,7 @@ public:
     u32 NumPolygons = 0;
     u32 CurRAMBank = 0;
 
-    std::array<Polygon*,2048> RenderPolygonRAM {};
+    std::array<Polygon*,MaxPolygons> RenderPolygonRAM {};
     u32 RenderNumPolygons = 0;
 
     u32 FlushRequest = 0;

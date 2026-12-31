@@ -18,6 +18,8 @@ layout(std140) uniform ubFinalPassConfig
     float uAuxColorFactor;
 };
 
+uniform int uWideMargin;
+
 smooth in vec3 fTexcoord;
 
 out vec4 oTopColor;
@@ -59,7 +61,12 @@ void main()
     else
     {
         // VRAM display / mainmem FIFO
-        output_main = ivec3(texture(AuxInputTex, vec3(fTexcoord.xz, uAuxLayer)).rgb * uAuxColorFactor);
+        // these are always 256 pixels wide
+        float auxpos = ((fTexcoord.x * (256 + (uWideMargin * 2))) - uWideMargin) / 256.0;
+        if (auxpos < 0 || auxpos >= 1)
+            output_main = ivec3(0);
+        else
+            output_main = ivec3(texture(AuxInputTex, vec3(auxpos, fTexcoord.z, uAuxLayer)).rgb * uAuxColorFactor);
     }
 
     if (uDispModeB == 0)

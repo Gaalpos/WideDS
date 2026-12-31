@@ -70,7 +70,7 @@ private:
     };
 
     //GLCompositor CurGLCompositor;
-    RendererPolygon PolygonList[2048] {};
+    RendererPolygon PolygonList[GPU3D::MaxPolygons] {};
 
     bool TexEnable {};
     TexcacheOpenGL Texcache;
@@ -144,15 +144,15 @@ private:
     // * bit9: W-buffering (?)
 
     GLuint VertexBufferID {};
-    u32 VertexBuffer[10240 * 7] {};
+    u32 VertexBuffer[20480 * 7] {};
     u32 NumVertices {};
 
     GLuint VertexArrayID {};
     GLuint IndexBufferID {};
-    u16 IndexBuffer[2048 * 40] {};
+    u16 IndexBuffer[GPU3D::MaxPolygons * 40] {};
     u32 NumIndices {}, NumEdgeIndices {};
 
-    const u32 EdgeIndicesOffset = 2048 * 30;
+    const u32 EdgeIndicesOffset = GPU3D::MaxPolygons * 30;
 
     int ScaleFactor {};
     bool BetterPolygons {};

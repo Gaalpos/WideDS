@@ -20,6 +20,7 @@
 #define GPU_H
 
 #include <memory>
+#include <vector>
 
 #include "GPU2D.h"
 #include "GPU3D.h"
@@ -73,6 +74,25 @@ public:
     // false -> this renderer doesn't use RAM framebuffers
     //          - values are renderer-specific (ie. OpenGL texture handle)
     bool GetFramebuffers(void** top, void** bottom);
+
+    // widescreen: extra pixels (at native resolution) shown on each side of the
+    // 256 pixel wide picture. 0 = original. Only the OpenGL renderer supports it;
+    // apply it by calling SetRenderSettings() on the renderer afterwards.
+    int WideMargin = 0;
+
+    // sprites drawn directly over a 3D scene (no BG layers) are taken as the HUD.
+    // those centered left of WideHUD[0] / right of WideHUD[1] move out to the
+    // edges of the wide picture, except for those between lines WideHUD[2] and
+    // WideHUD[3], so centered messages don't get split. (0, 256, ...) = don't move.
+    int WideHUD[4] = {0, 256, 192, 192};
+
+    // flat shapes that the game places on top of something in the 3D world, such as
+    // name tags. each piece is recognized by the X scale of its position matrix, and
+    // Offset is the distance from its center to the point it marks (both fixed point).
+    // the game computes that point for a 256 pixel wide picture, so it is moved to
+    // where it belongs in the wide one, without changing the size of the piece.
+    struct WideTag { s32 Scale, Offset; };
+    std::vector<WideTag> WideTags;
 
     u8* GetUniqueBankPtr(u32 mask, u32 offset) noexcept;
     const u8* GetUniqueBankPtr(u32 mask, u32 offset) const noexcept;

@@ -110,3 +110,8 @@ add_subdirectory(src)
 if (BUILD_QT_SDL)
     add_subdirectory(src/frontend/qt_sdl)
 endif()
+
+option(BUILD_WIDE "Build the widescreen single-window frontend" OFF)
+if (BUILD_WIDE)
+    add_subdirectory(src/frontend/wide)
+endif()

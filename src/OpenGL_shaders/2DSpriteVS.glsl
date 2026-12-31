@@ -23,6 +23,8 @@ layout(std140) uniform ubSpriteConfig
     sOAM uOAM[128];
 };
 
+uniform int uWideMargin;
+
 in ivec2 vPosition;
 in ivec2 vTexcoord;
 in int vSpriteIndex;
@@ -34,11 +36,11 @@ smooth out vec2 fTexcoord;
 void main()
 {
     vec2 sprsize = vec2(uOAM[vSpriteIndex].BoundSize);
-    vec2 fbsize = vec2(256, 192);
+    vec2 fbsize = vec2(256 + (uWideMargin * 2), 192);
 
     int totalprio = (uOAM[vSpriteIndex].BGPrio * 128) + vSpriteIndex;
     float z = float(totalprio) / 512.0;
-    gl_Position = vec4(((vec2(vPosition) * 2) / fbsize) - 1, z, 1);
+    gl_Position = vec4(((vec2(vPosition + ivec2(uWideMargin, 0)) * 2) / fbsize) - 1, z, 1);
     fPosition = vPosition;
     fSpriteIndex = vSpriteIndex;
 

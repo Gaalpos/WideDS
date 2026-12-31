@@ -16,6 +16,7 @@
     with melonDS. If not, see http://www.gnu.org/licenses/.
 */
 
+#include <vector>
 #include <stdio.h>
 #include <string.h>
 #include <cmath>
@@ -1029,7 +1030,8 @@ void SPU::BufferAudio()
     BlipTimer = 0;
 
     int avail = blip_samples_avail(BlipLeft);
-    s16 temp[avail * 2];
+    std::vector<s16> tempbuf(avail * 2 + 2);
+    s16* temp = tempbuf.data();
     blip_read_samples(BlipLeft, temp, avail, true);
     blip_read_samples(BlipRight, temp + 1, avail, true);
 
