@@ -58,6 +58,16 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Chibi-Robo! Park Patrol | USA | Started | The opening. It is shown inside a television, which only covers the 4:3 part, so the 3D scene also appears around it. |
 | Need for Speed: Most Wanted | Europe | Great | The start of a race. The small screen covers part of the clock. |
 | Solatorobo: Red the Hunter | Europe | Great | Opening and the first area. Some opening scenes have ragged sides, because the pictures end there. |
+| Rune Factory 3 | Europe | Side by side | Opening scenes. |
+| TrackMania DS | Europe | Great | The start of the first track. |
+| Radiant Historia | USA | Great | Opening and the first room. |
+| Etrian Odyssey | Europe | Started | Title and menu, which are in 3D. |
+| Metal Slug 7 | Europe | Playable | The start of the first mission, with more of the level at the sides. Thin black lines can show in the background, also without the wide view. They are common at 1x resolution and rare from 3x. |
+| Assassin's Creed II: Discovery | Europe | Great | The first tutorial area. |
+| Spider-Man: Shattered Dimensions | Europe | Started | Menus only. |
+| The Sims 2 | Europe | Started | Menus only. |
+| Mega Man ZX | Europe | Side by side | Opening scenes. |
+| Advance Wars: Days of Ruin | USA | Playable | The first map. The sides show a dark backdrop where the map ends. |
 
 ## Mario Kart DS
 

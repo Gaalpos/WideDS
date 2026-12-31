@@ -60,6 +60,8 @@ static const Profile Profiles[] =
     {"ACV", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
     {"ACB", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
     {"YR9", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    // Rune Factory 3: rooms are 2D pictures with 3D objects in them
+    {"BRF", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
 };
 
 static const Profile* CurProfile = nullptr;
