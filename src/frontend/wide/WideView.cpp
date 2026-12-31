@@ -60,8 +60,19 @@ static const Profile Profiles[] =
     {"ACV", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
     {"ACB", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
     {"YR9", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
-    // Rune Factory 3: rooms are 2D pictures with 3D objects in them
+    // Rune Factory 1 to 3: places are 2D pictures with 3D objects in them
+    {"ARF", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"A6N", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
     {"BRF", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    // Phoenix Wright 1 to 3 and Miles Edgeworth: the title of an episode stays while the other screen tells the story
+    {"AGY", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"A2G", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"YG3", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"C32", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    // N+, Space Invaders Extreme 1 and 2
+    {"YNX", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"YXX", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    {"CV8", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
 };
 
 static const Profile* CurProfile = nullptr;

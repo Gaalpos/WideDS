@@ -46,7 +46,7 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Chrono Trigger | Europe | Side by side | Opening and the first room. |
 | LEGO Harry Potter: Years 1-4 | Europe | Great | The first hall. |
 | LEGO Batman: The Videogame | Europe | Great | Title and the Batcave. |
-| Phoenix Wright: Ace Attorney | Europe | Side by side | Opening and the start of the first case. The title of the episode is large while the story is told in the small screen. |
+| Phoenix Wright: Ace Attorney | Europe | Side by side | Opening and the start of the first case. |
 | Fire Emblem: Shadow Dragon | Europe | Playable | The first maps. The map ends before the left side, which can show a grey area. |
 | Castlevania: Dawn of Sorrow | USA, with a D-pad patch | Side by side | Opening and the first fight. |
 | The Legendary Starfy | USA | Playable | The first level. The background is wide, but the ground isn't: the game only loads a little more than the 4:3 picture. |
@@ -68,6 +68,78 @@ The games were tried in order of popularity, with automated runs and by looking 
 | The Sims 2 | Europe | Started | Menus only. |
 | Mega Man ZX | Europe | Side by side | Opening scenes. |
 | Advance Wars: Days of Ruin | USA | Playable | The first map. The sides show a dark backdrop where the map ends. |
+| Harvest Moon DS: Grand Bazaar | Europe | Playable | Opening scenes and the first visit to the bazaar. The scenery ends before the sides in some places. |
+| Children of Mana | USA | Started | Creating a character and the start of the story. |
+| Disgaea DS | Europe | Started | Menus only. |
+| Tony Hawk's American Sk8land | Europe | Started | Choosing a character, in 3D. There is a thin dark line where the 4:3 picture ends. |
+| Suikoden Tierkreis | Europe | Started | The opening film. |
+| Blue Dragon: Awakened Shadow | USA | Started | Menus only. |
+| Ace Attorney Investigations: Miles Edgeworth | Europe | Side by side | The opening. |
+| Aliens: Infestation | Europe | Playable | The first room, which is wider than 4:3 but doesn't reach the sides. |
+| Asphalt: Urban GT | Europe | Great | The start of a race. |
+| Asphalt: Urban GT 2 | Europe | Started | Choosing a car. |
+| Bakugan: Rise of the Resistance | Europe | Started | Menus only. |
+| Bejeweled Twist | Europe | Started | Menus only. |
+| Bleach: The Blade of Fate | Europe | Started | Menus only. |
+| Cars Mater-National Championship | Europe | Playable | The start of a race. Pink patches can show in the sky at the sides. |
+| Commando: Steel Disaster | USA | Side by side | The first level. |
+| Dokapon Journey | USA | Started | Menus only. |
+| Dragon Quest Heroes: Rocket Slime | USA | Side by side | Opening scenes. |
+| Etrian Odyssey II | USA | Started | The opening. |
+| Etrian Odyssey III: The Drowned City | USA | Started | The opening. |
+| FIFA 11 | Europe | Great | The start of a match. |
+| Front Mission | USA | Started | Menus only. |
+| Game & Watch Collection | USA | Side by side | Oil Panic. |
+| Geometry Wars: Galaxies | Europe | Started | Naming only. |
+| Heroes of Mana | USA | Started | Menus only. |
+| Jump Ultimate Stars | Japan | Started | The opening. |
+| Luminous Arc | Europe | Side by side | The opening. |
+| Luminous Arc 2 | Europe | Side by side | The opening. |
+| Marvel Nemesis: Rise of the Imperfects | Europe | Great | The first fight. |
+| Mega Man Battle Network 5: Double Team DS | Europe | Side by side | Opening scenes. |
+| Mega Man Zero Collection | Europe | Side by side | The opening of the first game. |
+| Metal Max 3 | Japan, with an English translation | Started | Naming only. |
+| Might & Magic: Clash of Heroes | Europe | Side by side | The opening and the first map. |
+| Monster Tale | USA | Side by side | The first area. |
+| Mystery Dungeon: Shiren the Wanderer | Europe | Side by side | The opening. |
+| N+ | USA | Side by side | The first level. |
+| Nostalgia | USA | Broken | Crashes after choosing New Game, also without the wide view. The cause isn't known; it may be the copy of the game that was used. |
+| One Piece: Gigant Battle | Europe | Started | Menus only. |
+| Orcs & Elves | Europe | Great | The first room. |
+| Phoenix Wright: Justice for All | Europe | Side by side | The opening and the first scene. |
+| Phoenix Wright: Trials and Tribulations | Europe | Side by side | The opening. |
+| Picross DS | Europe | Side by side | The first tutorial. |
+| Planet Puzzle League | USA | Side by side | The first stage. The game is meant for a DS held on its side, so the picture is on its side too. |
+| Pokémon Pearl | USA (Rev 13) | Started | Part of the introduction. |
+| Pokémon SoulSilver | USA (Rev 10) | Started | Part of the introduction. |
+| Pokémon White | USA | Started | Part of the introduction. |
+| Pokémon White 2 | USA | Started | Part of the introduction. |
+| Pokémon Conquest | USA (Rev 1) | Started | Creating a character only. |
+| Powerbike | USA | Started | Menus only. |
+| Pro Evolution Soccer 2008 | Europe | Started | Menus only. |
+| Puyo Pop Fever | Europe | Playable | The first stage, paused. It is large but stays in 4:3, with black sides. |
+| Puyo Puyo 7 | Japan, with an English translation | Side by side | The first stage, paused. |
+| Retro Game Challenge | USA | Started | The opening. |
+| Retro Game Challenge 2 | Japan, with an English translation | Started | The opening. |
+| Rune Factory | Europe | Side by side | Opening scenes. |
+| Rune Factory 2 | Europe | Side by side | Opening scenes. |
+| SaGa 2 | Japan, with an English translation | Started | Naming, in front of a wide 3D scene. |
+| SaGa 3 | Japan, with an English translation | Started | The opening. Some of its pictures only cover the 4:3 part. |
+| Shepherd's Crossing 2 DS | USA | Started | Naming only. |
+| Devil Survivor | USA | Playable | The opening and the first street, which ends before the sides. |
+| Devil Survivor 2 | Europe | Side by side | Opening scenes. |
+| Shin Megami Tensei: Strange Journey | USA | Started | The opening, which is wide. |
+| Sonic Classic Collection | Europe | Side by side | The start of Sonic the Hedgehog. |
+| Space Invaders Extreme | Europe | Side by side | The first stage. |
+| Space Invaders Extreme 2 | Europe | Side by side | The first stage. |
+| Spider-Man: Web of Shadows | Europe | Great | The first area. |
+| Super Robot Taisen OG Saga: Endless Frontier | USA | Playable | The first rooms, with a plain grey area around them. |
+| Super Robot Taisen OG Saga: Mugen no Frontier Exceed | Japan, with an English translation | Side by side | Opening scenes. |
+| Tales of Innocence | Japan, with an English translation | Playable | Opening scenes. Now and then the sides are black. |
+| Tokyo Beat Down | USA | Playable | The start of the first fight. The street ends before the left side in places. |
+| Tony Hawk's Downhill Jam | Europe | Started | Choosing a character, in 3D. |
+| Top Spin 3 | Europe | Great | The start of a match. |
+| TrackMania Turbo | Europe | Great | The start of the first track. |
 
 ## Mario Kart DS
 
