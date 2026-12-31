@@ -3,7 +3,7 @@ if (NOT WIN32)
     message(FATAL_ERROR "The widescreen frontend only supports Windows for now")
 endif()
 
-include(compat/msvc.cmake)
+include(compat/setup.cmake)
 
 add_executable(wideds main.cpp WideView.cpp Platform.cpp ../glad/glad.c)
 target_compile_features(wideds PRIVATE cxx_std_20)

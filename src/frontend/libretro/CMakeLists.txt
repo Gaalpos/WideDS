@@ -1,5 +1,5 @@
 # WideDS as a libretro core, for RetroArch and other programs
-include(../wide/compat/msvc.cmake)
+include(../wide/compat/setup.cmake)
 
 add_library(wideds_libretro SHARED
     libretro.cpp
