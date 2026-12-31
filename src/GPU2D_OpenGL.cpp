@@ -94,7 +94,7 @@ bool GLRenderer2D::InitShaders()
     glUniform1i(uniloc, 1);
 
     uniloc = glGetUniformBlockIndex(LayerPreShader, "ubBGConfig");
-    glUniformBlockBinding(LayerPreShader, uniloc, 20);
+    glUniformBlockBinding(LayerPreShader, uniloc, 10);
 
     LayerPreCurBGULoc = glGetUniformLocation(LayerPreShader, "uCurBG");
 
@@ -107,7 +107,7 @@ bool GLRenderer2D::InitShaders()
     glUniform1i(uniloc, 1);
 
     uniloc = glGetUniformBlockIndex(SpritePreShader, "ubSpriteConfig");
-    glUniformBlockBinding(SpritePreShader, uniloc, 21);
+    glUniformBlockBinding(SpritePreShader, uniloc, 11);
 
 
     glUseProgram(SpriteShader);
@@ -120,9 +120,9 @@ bool GLRenderer2D::InitShaders()
     glUniform1i(uniloc, 2);
 
     uniloc = glGetUniformBlockIndex(SpriteShader, "ubSpriteConfig");
-    glUniformBlockBinding(SpriteShader, uniloc, 21);
+    glUniformBlockBinding(SpriteShader, uniloc, 11);
     uniloc = glGetUniformBlockIndex(SpriteShader, "ubSpriteScanlineConfig");
-    glUniformBlockBinding(SpriteShader, uniloc, 24);
+    glUniformBlockBinding(SpriteShader, uniloc, 14);
 
     SpriteRenderTransULoc = glGetUniformLocation(SpriteShader, "uRenderTransparent");
 
@@ -147,11 +147,11 @@ bool GLRenderer2D::InitShaders()
     glUniform1i(uniloc, 7);
 
     uniloc = glGetUniformBlockIndex(CompositorShader, "ubBGConfig");
-    glUniformBlockBinding(CompositorShader, uniloc, 20);
+    glUniformBlockBinding(CompositorShader, uniloc, 10);
     uniloc = glGetUniformBlockIndex(CompositorShader, "ubScanlineConfig");
-    glUniformBlockBinding(CompositorShader, uniloc, 22);
+    glUniformBlockBinding(CompositorShader, uniloc, 12);
     uniloc = glGetUniformBlockIndex(CompositorShader, "ubCompositorConfig");
-    glUniformBlockBinding(CompositorShader, uniloc, 23);
+    glUniformBlockBinding(CompositorShader, uniloc, 13);
 
     CompositorScaleULoc = glGetUniformLocation(CompositorShader, "uScaleFactor");
     CompositorWideBGULoc = glGetUniformLocation(CompositorShader, "uWideBG");
@@ -757,7 +757,7 @@ void GLRenderer2D::UpdateAndRender(int line)
         glColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glDepthMask(GL_FALSE);
 
-        glBindBufferBase(GL_UNIFORM_BUFFER, 20, LayerConfigUBO);
+        glBindBufferBase(GL_UNIFORM_BUFFER, 10, LayerConfigUBO);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, VRAMTex_BG);
@@ -1585,7 +1585,7 @@ void GLRenderer2D::PrerenderSprites()
     glColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glDepthMask(GL_FALSE);
 
-    glBindBufferBase(GL_UNIFORM_BUFFER, 21, SpriteConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 11, SpriteConfigUBO);
 
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, SpriteFB);
@@ -1630,8 +1630,8 @@ void GLRenderer2D::DoRenderSprites(int line)
     glDisable(GL_STENCIL_TEST);
     glDisable(GL_BLEND);
 
-    glBindBufferBase(GL_UNIFORM_BUFFER, 21, SpriteConfigUBO);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 24, SpriteScanlineConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 11, SpriteConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 14, SpriteScanlineConfigUBO);
 
     glBindBuffer(GL_UNIFORM_BUFFER, SpriteScanlineConfigUBO);
     glBufferSubData(GL_UNIFORM_BUFFER,
@@ -1806,9 +1806,9 @@ void GLRenderer2D::RenderScreen(int ystart, int yend)
     glUseProgram(CompositorShader);
     glUniform1i(CompositorWideBGULoc, GPU2D.Num ? 0 : GPU.WideBG);
 
-    glBindBufferBase(GL_UNIFORM_BUFFER, 20, LayerConfigUBO);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 22, ScanlineConfigUBO);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 23, CompositorConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 10, LayerConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 12, ScanlineConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 13, CompositorConfigUBO);
 
     glBindBuffer(GL_UNIFORM_BUFFER, ScanlineConfigUBO);
     glBufferSubData(GL_UNIFORM_BUFFER,

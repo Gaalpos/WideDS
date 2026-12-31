@@ -17,6 +17,7 @@
 */
 
 #include "OpenGLSupport.h"
+#include "OpenGLES.h"
 
 #include <unordered_map>
 #include <vector>
@@ -330,11 +331,24 @@ bool CompileVertexFragmentProgram(GLuint& result,
 
     bool linkingSucess = false;
 
-    if (!CompilerShader(shaders[0], vs, name, "vertex"))
-        goto error;
+    if (IsES)
+    {
+        std::vector<std::pair<const char*, unsigned>> outputs;
+        for (const AttributeTarget& target : fragmentOutAttrs)
+            outputs.push_back({target.Name, target.Location});
+        if (!CompilerShader(shaders[0], TranslateShader(vs, {}), name, "vertex"))
+            goto error;
+        if (!CompilerShader(shaders[1], TranslateShader(fs, outputs), name, "fragment"))
+            goto error;
+    }
+    else
+    {
+        if (!CompilerShader(shaders[0], vs, name, "vertex"))
+            goto error;
 
-    if (!CompilerShader(shaders[1], fs, name, "fragment"))
-        goto error;
+        if (!CompilerShader(shaders[1], fs, name, "fragment"))
+            goto error;
+    }
 
 
     for (const AttributeTarget& target : vertexInAttrs)

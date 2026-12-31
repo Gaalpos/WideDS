@@ -45,7 +45,7 @@ void main()
     }
 
     // only the original 256 pixels get captured out of a wide picture
-    coordA.x = ((coordA.x * 256) + uWideMargin) / (256 + (uWideMargin * 2));
+    coordA.x = ((coordA.x * 256.0) + float(uWideMargin)) / float(256 + (uWideMargin * 2));
 
     if (uDstMode == 0)
     {

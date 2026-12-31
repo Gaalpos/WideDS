@@ -115,3 +115,8 @@ option(BUILD_WIDE "Build the widescreen single-window frontend" OFF)
 if (BUILD_WIDE)
     add_subdirectory(src/frontend/wide)
 endif()
+
+option(BUILD_LIBRETRO "Build the libretro core" OFF)
+if (BUILD_LIBRETRO)
+    add_subdirectory(src/frontend/libretro)
+endif()

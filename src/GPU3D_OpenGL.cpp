@@ -255,7 +255,7 @@ bool GLRenderer3D::Init()
     glEnableVertexAttribArray(2); // texcoords
     glVertexAttribIPointer(2, 2, GL_SHORT, 7*4, (void*)(3*4));
     glEnableVertexAttribArray(3); // attrib
-    glVertexAttribIPointer(3, 3, GL_UNSIGNED_INT, 7*4, (void*)(4*4));
+    glVertexAttribIPointer(3, 3, GL_INT, 7*4, (void*)(4*4));
 
     glGenBuffers(1, &IndexBufferID);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, IndexBufferID);
@@ -1382,7 +1382,7 @@ void GLRenderer3D::RenderFrame()
     ShaderConfig.uFogOffset = GPU3D.RenderFogOffset;
     ShaderConfig.uFogShift = GPU3D.RenderFogShift;
 
-    glBindBuffer(GL_UNIFORM_BUFFER, ShaderConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 0, ShaderConfigUBO);
     void* unibuf = glMapBuffer(GL_UNIFORM_BUFFER, GL_WRITE_ONLY);
     if (unibuf) memcpy(unibuf, &ShaderConfig, sizeof(ShaderConfig));
     glUnmapBuffer(GL_UNIFORM_BUFFER);

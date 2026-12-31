@@ -1,7 +1,15 @@
-// Platform layer for the widescreen frontend: plain C++ and Win32.
+// Platform layer for the widescreen frontends: plain C++, with the few parts that
+// depend on the system for Windows and for Linux/Android.
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#define _fseeki64 fseeko
+#define _ftelli64 ftello
+#endif
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
@@ -13,10 +21,29 @@
 
 namespace fs = std::filesystem;
 
+namespace Frontend
+{
+std::string DataDir;
+int MinLogLevel = melonDS::Platform::LogLevel::Warn;
+void (*LogSink)(int level, const char* text) = nullptr;
+bool Stopped = false;
+std::vector<melonDS::u8> SaveData;
+bool SaveDirty = false;
+bool MicBlow = false;
+}
+
 namespace melonDS::Platform
 {
 
 static fs::path U8(const std::string& s) { return fs::u8path(s); }
+static FILE* Open(const std::string& path, const char* mode)
+{
+#ifdef _WIN32
+    return _wfopen(U8(path).c_str(), std::wstring(mode, mode + strlen(mode)).c_str());
+#else
+    return fopen(path.c_str(), mode);
+#endif
+}
 
 void SignalStop(StopReason reason, void*) { Log(LogLevel::Warn, "Emulation stopped (reason %d)\n", (int)reason); Frontend::Stopped = true; }
 
@@ -31,14 +58,14 @@ FileHandle* OpenFile(const std::string& path, FileMode mode)
 {
     bool exists = FileExists(path);
     if ((mode & FileMode::Write) && (mode & FileMode::NoCreate) && !exists) return nullptr;
-    std::wstring m;
-    if (mode & FileMode::Append) m = L"a";
-    else if (!(mode & FileMode::Write)) m = L"r";
-    else if ((mode & FileMode::NoCreate) || ((mode & FileMode::Preserve) && exists)) m = L"r";
-    else m = L"w";
-    if ((mode & FileMode::ReadWrite) == FileMode::ReadWrite) m += L"+";
-    if (!(mode & FileMode::Text)) m += L"b";
-    return (FileHandle*)_wfopen(U8(path).c_str(), m.c_str());
+    std::string m;
+    if (mode & FileMode::Append) m = "a";
+    else if (!(mode & FileMode::Write)) m = "r";
+    else if ((mode & FileMode::NoCreate) || ((mode & FileMode::Preserve) && exists)) m = "r";
+    else m = "w";
+    if ((mode & FileMode::ReadWrite) == FileMode::ReadWrite) m += "+";
+    if (!(mode & FileMode::Text)) m += "b";
+    return (FileHandle*)Open(path, m.c_str());
 }
 
 FileHandle* OpenLocalFile(const std::string& path, FileMode mode) { return OpenFile(GetLocalFilePath(path), mode); }
@@ -47,7 +74,7 @@ bool LocalFileExists(const std::string& name) { return FileExists(GetLocalFilePa
 bool CheckFileWritable(const std::string& p)
 {
     bool existed = FileExists(p);
-    FILE* f = _wfopen(U8(p).c_str(), L"ab");
+    FILE* f = Open(p, "ab");
     if (!f) return false;
     fclose(f);
     if (!existed) { std::error_code e; fs::remove(U8(p), e); }
@@ -88,7 +115,12 @@ void Log(LogLevel level, const char* fmt, ...)
 {
     if (level < Frontend::MinLogLevel) return;
     va_list args; va_start(args, fmt);
-    vfprintf(stderr, fmt, args);
+    if (Frontend::LogSink)
+    {
+        char text[1024]; vsnprintf(text, sizeof(text), fmt, args);
+        Frontend::LogSink((int)level, text);
+    }
+    else vfprintf(stderr, fmt, args);
     va_end(args);
 }
 
@@ -141,7 +173,17 @@ void Camera_Stop(int, void*) {}
 void Camera_CaptureFrame(int, u32*, int, int, bool, void*) {}
 void Mic_Start(void*) {}
 void Mic_Stop(void*) {}
-int Mic_ReadInput(s16*, int, void*) { return 0; }
+int Mic_ReadInput(s16* out, int len, void*)
+{
+    // no real microphone, but games that want to be blown at can have that
+    static u32 noise = 1;
+    for (int i = 0; i < len; i++)
+    {
+        noise = noise * 1664525 + 1013904223;
+        out[i] = Frontend::MicBlow ? (s16)(noise >> 16) : 0;
+    }
+    return len;
+}
 AACDecoder* AAC_Init() { return nullptr; }
 void AAC_DeInit(AACDecoder*) {}
 bool AAC_Configure(AACDecoder*, int, int) { return false; }
@@ -150,8 +192,14 @@ bool Addon_KeyDown(KeyType, void*) { return false; }
 void Addon_RumbleStart(u32, void*) {}
 void Addon_RumbleStop(void*) {}
 float Addon_MotionQuery(MotionQueryType, void*) { return 0; }
+#ifdef _WIN32
 DynamicLibrary* DynamicLibrary_Load(const char* lib) { return (DynamicLibrary*)LoadLibraryA(lib); }
 void DynamicLibrary_Unload(DynamicLibrary* lib) { FreeLibrary((HMODULE)lib); }
 void* DynamicLibrary_LoadFunction(DynamicLibrary* lib, const char* name) { return (void*)GetProcAddress((HMODULE)lib, name); }
+#else
+DynamicLibrary* DynamicLibrary_Load(const char* lib) { return (DynamicLibrary*)dlopen(lib, RTLD_NOW | RTLD_LOCAL); }
+void DynamicLibrary_Unload(DynamicLibrary* lib) { dlclose(lib); }
+void* DynamicLibrary_LoadFunction(DynamicLibrary* lib, const char* name) { return dlsym(lib, name); }
+#endif
 
 }

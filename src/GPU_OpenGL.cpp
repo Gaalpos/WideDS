@@ -187,13 +187,13 @@ bool GLRenderer::Init()
     glBindBuffer(GL_UNIFORM_BUFFER, FPConfigUBO);
     static_assert((sizeof(sFinalPassConfig) & 15) == 0);
     glBufferData(GL_UNIFORM_BUFFER, sizeof(sFinalPassConfig), nullptr, GL_STREAM_DRAW);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 30, FPConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 15, FPConfigUBO);
 
     glGenBuffers(1, &CaptureConfigUBO);
     glBindBuffer(GL_UNIFORM_BUFFER, CaptureConfigUBO);
     static_assert((sizeof(sCaptureConfig) & 15) == 0);
     glBufferData(GL_UNIFORM_BUFFER, sizeof(sCaptureConfig), nullptr, GL_STREAM_DRAW);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 31, CaptureConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 16, CaptureConfigUBO);
 
     // shader config
 
@@ -207,7 +207,7 @@ bool GLRenderer::Init()
     glUniform1i(uniloc, 2);
 
     uniloc = glGetUniformBlockIndex(FPShader, "ubFinalPassConfig");
-    glUniformBlockBinding(FPShader, uniloc, 30);
+    glUniformBlockBinding(FPShader, uniloc, 15);
 
 
     glUseProgram(CaptureShader);
@@ -218,7 +218,7 @@ bool GLRenderer::Init()
     glUniform1i(uniloc, 1);
 
     uniloc = glGetUniformBlockIndex(CaptureShader, "ubCaptureConfig");
-    glUniformBlockBinding(CaptureShader, uniloc, 31);
+    glUniformBlockBinding(CaptureShader, uniloc, 16);
 
 
     glUseProgram(CapDownShader);
@@ -608,7 +608,7 @@ void GLRenderer::RenderScreen(int ystart, int yend)
             FinalPassConfig.uAuxColorFactor = 62.f;
         }
 
-        glBindBuffer(GL_UNIFORM_BUFFER, FPConfigUBO);
+        glBindBufferBase(GL_UNIFORM_BUFFER, 15, FPConfigUBO);
         glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(FinalPassConfig), &FinalPassConfig);
 
         glBindBuffer(GL_ARRAY_BUFFER, FPVertexBufferID);
@@ -768,7 +768,7 @@ void GLRenderer::DoCapture(int ystart, int yend)
     CaptureConfig.uBlendFactors[0] = eva;
     CaptureConfig.uBlendFactors[1] = evb;
 
-    glBindBuffer(GL_UNIFORM_BUFFER, CaptureConfigUBO);
+    glBindBufferBase(GL_UNIFORM_BUFFER, 16, CaptureConfigUBO);
     glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(CaptureConfig), &CaptureConfig);
 
     glColorMaski(0, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);

@@ -16,6 +16,7 @@
 #include <memory>
 #include <stdio.h>
 #include "PlatformOGL.h"
+#include "OpenGLES.h"
 #include "NDS.h"
 #include "NDSCart.h"
 #include "GPU.h"
@@ -25,44 +26,25 @@
 #include "Savestate.h"
 #include "Platform.h"
 #include "Frontend.h"
+#include "WideView.h"
 
 using namespace melonDS;
+using namespace Wide;
 namespace fs = std::filesystem;
 
-namespace Frontend
-{
-std::string DataDir;
-int MinLogLevel = Platform::LogLevel::Warn;
-bool Stopped = false;
-std::vector<u8> SaveData;
-bool SaveDirty = false;
-}
-
 // ---- options and state
-
-enum { Overlay_Corner, Overlay_Large, Overlay_Off, Overlay_Swapped, Overlay_Count };
-
-struct Rect { float x, y, w, h; };
 
 struct InputEvent { int From, To; u32 Keys; int TouchX, TouchY; };
 
 static struct
 {
     std::wstring Rom;
-    int Margin = 43;            // 342x192 = 16:9
-    int Scale = 4;
-    int Overlay = Overlay_Corner;
-    float OverlayAlpha = 0.85f;
-    int HUD[4] = {0, 256, 192, 192};
-    bool HUDSet = false, NoPatch = false;
     bool Headless = false, Raw = false;
     bool Mute = false;
-    int WideBG = -1;
     std::wstring DataDir;
     int PokeFrames = 0;         // testing: stop writing --poke values after this many frames
     u32 Autopilot = 0;          // testing: address of the pointer to the kart array
     int PilotSign = 1;
-    bool Crop = false;          // show only the original 4:3 part
     int Frames = 0, Seconds = 0;
     std::vector<int> Shots;
     std::vector<InputEvent> Script;
@@ -70,103 +52,10 @@ static struct
     std::vector<std::pair<u32, u32>> Pokes;
 } Opt;
 
-static std::unique_ptr<NDS> DS;
+static std::unique_ptr<NDS> Console;
 static HWND Window;
 static HDC DC;
-static int WinW = 1366, WinH = 768;
 static bool Quit, Fullscreen;
-static GLuint BlitProg, BlitVAO;
-static GLint LocRect, LocSrc, LocLayer, LocAlpha;
-static Rect TouchArea {};
-
-// ---- per-game settings
-
-// a camera aspect ratio (fixed point, 0x1000 = 1.0) in the game's memory, to make
-// the game itself use the wide view. this way it doesn't leave out objects that
-// are only visible in the extra area. only touched if the words around it match,
-// so other versions of the game are left alone.
-struct AspectPatch { u32 Addr, Before, After; };
-
-struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; };
-// OverlayY: height of the small screen, from 0 (top) to 1 (bottom)
-// WideBG: 2D background layers that continue outside of the regular picture
-static const Profile Profiles[] =
-{
-    // Mario Kart DS: item box and position on the left, lap counter on the right.
-    // the countdown and finish messages stay in the middle
-    {"AMC", {64, 176, 64, 136},
-     {{0x020775D0, 0x0215D4B4, 0x02175620}}, // Europe rev 1: race camera
-     // name tags of the other karts: line, name, emblem, emblem frame
-     {{196608, -191700}, {135168, -168837}, {41861, -339163}, {49393, -339163}},
-     1, 0},
-    // New Super Mario Bros.: the levels are 2D and the game keeps enough of them loaded.
-    // the small screen goes below the timer
-    {"A2D", {0, 256, 192, 192}, {}, {}, 0.12f, 1<<1 | 1<<2 | 1<<3},
-};
-
-static const Profile* CurProfile = nullptr;
-
-static void LoadProfile(const char* gamecode)
-{
-    for (auto& p : Profiles)
-        if (!strncmp(p.Code, gamecode, 3)) CurProfile = &p;
-    if (CurProfile && !Opt.HUDSet) memcpy(Opt.HUD, CurProfile->HUD, sizeof(Opt.HUD));
-}
-
-static void ApplyGamePatches()
-{
-    if (!CurProfile || Opt.NoPatch) return;
-    u32 aspect = Opt.Margin ? ((256 + Opt.Margin * 2) * 0x1000 + 96) / 192 : 0x1555;
-    for (auto& p : CurProfile->Aspect)
-    {
-        auto word = [](u32 addr) { u32 v; memcpy(&v, &DS->MainRAM[addr & 0x3FFFFC], 4); return v; };
-        u32 cur = word(p.Addr);
-        if (word(p.Addr - 4) == p.Before && word(p.Addr + 4) == p.After && cur != aspect && cur >= 0x1000 && cur < 0x4000)
-            DS->ARM9Write32(p.Addr, aspect);
-    }
-}
-
-// ---- what the main screen is showing
-
-enum Scene { Scene_Menu, Scene_World, Scene_DualWorld };
-
-static Scene CurScene = Scene_Menu;
-static bool SidesFilled(int layer, bool& uniform);
-static int WorldScreen = 0;         // which screen has the world: 0 = top, 1 = bottom
-
-static void UpdateScene()
-{
-    u32 cnt = DS->GPU.GPU2D_A.DispCnt;
-    bool cap = DS->GPU.CaptureCnt & (1u << 31);
-    static int dualframes = 0, pending = 0;
-    static Scene last = Scene_Menu;
-    // 3D on both screens works by capturing every frame. hold it for a few frames
-    if (cap && (cnt & (1<<3))) dualframes = 4; else if (dualframes) dualframes--;
-
-    Scene s = Scene_Menu;
-    if (dualframes) s = Scene_DualWorld;
-    else if (((cnt >> 16) & 3) == 1 && ((cnt & (1<<3)) || (DS->GPU.WideBG & 1)))
-    {
-        // 3D is also used for menus and models in front of a 2D background. it is only a
-        // world that can be shown wide if there is something to see in the extra area
-        static bool world = false;
-        static int frames = 0, against = 0;
-        if (++frames % 2 == 0)
-        {
-            bool uniform, filled = SidesFilled(DS->GPU.ScreenSwap ? 0 : 1, uniform);
-            // no way to know while the picture is faded out
-            if (uniform || filled == world) against = 0;
-            else if (++against >= (world ? 4 : 2)) { world = filled; against = 0; }
-        }
-        if (world) s = Scene_World;
-    }
-
-    // don't let the layout flicker during transitions
-    pending = (s == last) ? pending + 1 : 0;
-    last = s;
-    if (pending >= 3) CurScene = s;
-    WorldScreen = (CurScene == Scene_World && !DS->GPU.ScreenSwap) ? 1 : 0;
-}
 
 static int Fail(const wchar_t* msg)
 {
@@ -238,7 +127,7 @@ static void WritePNG(const std::wstring& path, const std::vector<u8>& rgb, int w
 
 // ---- OpenGL
 
-static bool InitGL()
+static bool InitWindowGL()
 {
     PIXELFORMATDESCRIPTOR pfd = {sizeof(pfd), 1, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, PFD_TYPE_RGBA, 32};
     DC = GetDC(Window);
@@ -252,222 +141,13 @@ static bool InitGL()
     if (!ctx) return false;
     wglMakeCurrent(DC, ctx);
     wglDeleteContext(tmp);
-    if (!gladLoadGL()) return false;
+    static HMODULE gl = LoadLibraryW(L"opengl32.dll");
+    auto err = OpenGL::LoadFunctions([](const char* name) { auto p = (void*)wglGetProcAddress(name); return p ? p : (void*)GetProcAddress(gl, name); });
+    if (!err.empty()) { fprintf(stderr, "%s\n", err.c_str()); return false; }
     auto swapint = (BOOL(WINAPI*)(int))wglGetProcAddress("wglSwapIntervalEXT");
     if (swapint) swapint(0);
 
-    const char* vs = "#version 330\nuniform vec4 uRect; uniform vec4 uSrc; out vec2 uv;"
-        "void main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); uv = uSrc.xy + p * uSrc.zw;"
-        "gl_Position = vec4(uRect.x + p.x * uRect.z, uRect.y - p.y * uRect.w, 0, 1); }";
-    const char* fs_ = "#version 330\nuniform sampler2DArray uTex; uniform float uLayer; uniform float uAlpha; in vec2 uv; out vec4 o;"
-        "void main(){ o = vec4(texture(uTex, vec3(uv, uLayer)).rgb, uAlpha); }";
-    BlitProg = glCreateProgram();
-    for (auto [type, src] : {std::pair{GL_VERTEX_SHADER, vs}, {GL_FRAGMENT_SHADER, fs_}})
-    {
-        GLuint s = glCreateShader(type); glShaderSource(s, 1, &src, nullptr); glCompileShader(s);
-        glAttachShader(BlitProg, s); glDeleteShader(s);
-    }
-    glLinkProgram(BlitProg);
-    GLint ok; glGetProgramiv(BlitProg, GL_LINK_STATUS, &ok);
-    if (!ok) return false;
-    LocRect = glGetUniformLocation(BlitProg, "uRect"); LocSrc = glGetUniformLocation(BlitProg, "uSrc");
-    LocLayer = glGetUniformLocation(BlitProg, "uLayer"); LocAlpha = glGetUniformLocation(BlitProg, "uAlpha");
-    glGenVertexArrays(1, &BlitVAO);
-    return true;
-}
-
-static void ApplyVideo()
-{
-    DS->GPU.WideMargin = Opt.Margin;
-    const int nohud[4] = {0, 256, 192, 192};
-    if (CurProfile) DS->GPU.WideTags = CurProfile->Tags;
-    DS->GPU.WideBG = Opt.WideBG >= 0 ? Opt.WideBG : CurProfile ? CurProfile->WideBG : 0;
-    memcpy(DS->GPU.WideHUD, Opt.Crop ? nohud : Opt.HUD, sizeof(Opt.HUD));
-    RendererSettings rs {};
-    rs.ScaleFactor = Opt.Scale;
-    rs.HiresCoordinates = true;
-    rs.BetterPolygons = true;
-    DS->GetRenderer().SetRenderSettings(rs);
-}
-
-// draws a DS screen into a rectangle given in window pixels
-static void Blit(int layer, const Rect& r, bool wide, float alpha)
-{
-    float total = 256.f + Opt.Margin * 2;
-    glUniform4f(LocRect, r.x / WinW * 2 - 1, 1 - r.y / WinH * 2, r.w / WinW * 2, r.h / WinH * 2);
-    if (wide) glUniform4f(LocSrc, 0, 0, 1, 1);
-    else glUniform4f(LocSrc, Opt.Margin / total, 0, 256 / total, 1);
-    glUniform1f(LocLayer, (float)layer);
-    glUniform1f(LocAlpha, alpha);
-    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-}
-
-static Rect Fit(float aspect)
-{
-    float w = (float)WinW, h = w / aspect;
-    if (h > WinH) { h = (float)WinH; w = h * aspect; }
-    return {(WinW - w) / 2, (WinH - h) / 2, w, h};
-}
-
-static void BeginBlit()
-{
-    void *tex = nullptr, *unused = nullptr;
-    DS->GPU.GetFramebuffers(&tex, &unused);
-    glDisable(GL_SCISSOR_TEST); glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glUseProgram(BlitProg);
-    glBindVertexArray(BlitVAO);
-    glActiveTexture(GL_TEXTURE0);
-    if (tex) glBindTexture(GL_TEXTURE_2D_ARRAY, *(GLuint*)tex);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-}
-
-// reads a small copy of a screen
-static const int SmallW = 342, SmallH = 48;
-static const u8* ReadSmall(int layer, bool wide)
-{
-    static GLuint fb = 0, tex = 0;
-    static u8 px[SmallW * SmallH * 4];
-    GLint oldfb; glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &oldfb);
-    if (!fb)
-    {
-        glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_2D, tex);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SmallW, SmallH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glGenFramebuffers(1, &fb); glBindFramebuffer(GL_FRAMEBUFFER, fb);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
-    }
-    glBindFramebuffer(GL_FRAMEBUFFER, fb);
-    glViewport(0, 0, SmallW, SmallH);
-    Blit(layer, {0, 0, (float)WinW, (float)WinH}, wide, 1);
-    glPixelStorei(GL_PACK_ALIGNMENT, 4);
-    glReadPixels(0, 0, SmallW, SmallH, GL_RGBA, GL_UNSIGNED_BYTE, px);
-    glBindFramebuffer(GL_FRAMEBUFFER, oldfb);
-    glViewport(0, 0, WinW, WinH);
-    return px;
-}
-
-static bool OneColor(const u8* px, int x0, int x1)
-{
-    for (int y = 0; y < SmallH; y++)
-        for (int x = x0; x < x1; x++)
-            for (int c = 0; c < 3; c++)
-                if (abs(px[(y * SmallW + x) * 4 + c] - px[x0 * 4 + c]) > 6) return false;
-    return true;
-}
-
-// how much of an area has the same color, the one that is most common in it (0-1)
-static float MainColorShare(const u8* px, int x0, int x1)
-{
-    std::map<u32, int> count; int most = 0;
-    for (int y = 0; y < SmallH; y++)
-        for (int x = x0; x < x1; x++)
-        {
-            const u8* p = &px[(y * SmallW + x) * 4];
-            most = std::max(most, ++count[(p[0] >> 3) | ((p[1] >> 3) << 8) | ((p[2] >> 3) << 16)]);
-        }
-    return (float)most / (SmallH * (x1 - x0));
-}
-
-// whether the areas left and right of the regular picture are a part of it. they aren't if
-// they are mostly empty and the picture ends where they begin. just being empty is fine, for
-// example around a small room.
-static bool SidesFilled(int layer, bool& uniform)
-{
-    BeginBlit();
-    const u8* px = ReadSmall(layer, true);
-    uniform = OneColor(px, 0, SmallW);
-    int side = SmallW * Opt.Margin / (256 + Opt.Margin * 2);
-    if (side < 4) return false;
-
-    int cut = 0;
-    for (int y = 0; y < SmallH; y++)
-    {
-        const u8* row = &px[y * SmallW * 4];
-        auto differs = [&](int x0, int x1)
-        {
-            int d = 0;
-            for (int c = 0; c < 3; c++) d = std::max(d, abs(row[x0 * 4 + c] - row[x1 * 4 + c]));
-            return d > 24;
-        };
-        cut += differs(side - 2, side + 1) + differs(SmallW - side + 1, SmallW - side - 2);
-    }
-    bool empty = MainColorShare(px, 0, side - 1) + MainColorShare(px, SmallW - side + 1, SmallW) > 1.4f;
-    return !(empty && cut > SmallH * 2 * 0.4f);
-}
-
-// whether a screen is just one color, for example because the game isn't using it.
-// checks a small copy of the picture, a few times per second
-static bool IsBlank(int layer)
-{
-    static GLuint fb = 0, tex = 0;
-    static int wait = 0, lastlayer = -1;
-    static bool blank = false;
-    if (!Opt.Headless && layer == lastlayer && wait-- > 0) return blank;
-    lastlayer = layer; wait = 5;
-
-    blank = OneColor(ReadSmall(layer, false), 0, SmallW);
-    return blank;
-}
-
-static void Present(GLuint target)
-{
-    void *tex = nullptr, *unused = nullptr;
-    DS->GPU.GetFramebuffers(&tex, &unused);
-    glBindFramebuffer(GL_FRAMEBUFFER, target);
-    glDisable(GL_SCISSOR_TEST); glDisable(GL_DEPTH_TEST); glDisable(GL_STENCIL_TEST);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glViewport(0, 0, WinW, WinH);
-    glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
-    if (tex)
-    {
-        glUseProgram(BlitProg);
-        glBindVertexArray(BlitVAO);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D_ARRAY, *(GLuint*)tex);
-        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glEnable(GL_BLEND); glBlendEquation(GL_FUNC_ADD); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-        float wide = Opt.Crop ? 256.f / 192.f : (256.f + Opt.Margin * 2) / 192.f;
-        TouchArea = {};
-        if (Opt.Overlay == Overlay_Swapped)
-        {
-            TouchArea = Fit(256.f / 192.f);
-            Blit(1, TouchArea, false, 1);
-        }
-        else
-        {
-            Rect m = Fit(wide);
-            if (CurScene == Scene_Menu && Opt.Overlay != Overlay_Off && (float)WinW / WinH > 1.5f)
-            {
-                // menus: both screens next to each other, as large as possible
-                Rect both = Fit(2 * 256.f / 192.f);
-                Rect left = {both.x, both.y, both.w / 2, both.h};
-                TouchArea = {both.x + both.w / 2, both.y, both.w / 2, both.h};
-                Blit(0, left, false, 1);
-                Blit(1, TouchArea, false, 1);
-            }
-            else Blit(WorldScreen, m, !Opt.Crop, 1);
-            if (WorldScreen == 1)
-            {
-                // the touch screen is the middle of the main picture
-                float w = m.h * 4 / 3;
-                TouchArea = {m.x + (m.w - w) / 2, m.y, w, m.h};
-            }
-            if (CurScene == Scene_World && Opt.Overlay != Overlay_Off && !IsBlank(1 - WorldScreen))
-            {
-                float h = m.h * (Opt.Overlay == Overlay_Large ? 0.6f : 0.32f), w = h * 4 / 3, pad = m.h * 0.02f;
-                // text is usually at the bottom, so stay clear of it
-                float y = CurProfile ? CurProfile->OverlayY : 0;
-                Rect o = {m.x + m.w - w - pad, m.y + pad + (m.h - h - pad * 2) * y, w, h};
-                if (WorldScreen == 0) TouchArea = o;
-                Blit(1 - WorldScreen, o, false, Opt.OverlayAlpha);
-            }
-        }
-        glDisable(GL_BLEND);
-    }
+    return Wide::InitGL();
 }
 
 static void Screenshot(const std::wstring& path)
@@ -706,8 +386,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l)
         return 0;
     case WM_KEYDOWN:
         if (l & (1 << 30)) return 0; // key repeat
-        if (w == VK_TAB) Opt.Overlay = (Opt.Overlay + 1) % Overlay_Count;
-        else if (w == VK_F1) { Opt.Crop = !Opt.Crop; ApplyVideo(); }
+        if (w == VK_TAB) Cfg.Overlay = (Cfg.Overlay + 1) % Overlay_Count;
+        else if (w == VK_F1) { Cfg.Crop = !Cfg.Crop; ApplyVideo(); }
         else if (w == VK_F5) SaveStateTo(DataPath(L".state"));
         else if (w == VK_F7) LoadStateFrom(DataPath(L".state"));
         else if (w == VK_F11) ToggleFullscreen();
@@ -725,10 +405,10 @@ static bool ParseArgs()
     {
         std::wstring a = argv[i];
         auto next = [&]() -> const wchar_t* { return i + 1 < argc ? argv[++i] : L""; };
-        if (a == L"--margin") Opt.Margin = std::clamp(_wtoi(next()), 0, 128);
-        else if (a == L"--scale") Opt.Scale = std::clamp(_wtoi(next()), 1, 16);
-        else if (a == L"--overlay") Opt.Overlay = std::clamp(_wtoi(next()), 0, Overlay_Count - 1);
-        else if (a == L"--hud") Opt.HUDSet = swscanf(next(), L"%d,%d,%d,%d", &Opt.HUD[0], &Opt.HUD[1], &Opt.HUD[2], &Opt.HUD[3]) >= 2;
+        if (a == L"--margin") Cfg.Margin = std::clamp(_wtoi(next()), 0, 128);
+        else if (a == L"--scale") Cfg.Scale = std::clamp(_wtoi(next()), 1, 16);
+        else if (a == L"--overlay") Cfg.Overlay = std::clamp(_wtoi(next()), 0, Overlay_Count - 1);
+        else if (a == L"--hud") Cfg.HUDSet = swscanf(next(), L"%d,%d,%d,%d", &Cfg.HUD[0], &Cfg.HUD[1], &Cfg.HUD[2], &Cfg.HUD[3]) >= 2;
         else if (a == L"--size") swscanf(next(), L"%dx%d", &WinW, &WinH);
         else if (a == L"--headless") Opt.Headless = true;
         else if (a == L"--frames") Opt.Frames = _wtoi(next());
@@ -739,13 +419,13 @@ static bool ParseArgs()
         else if (a == L"--savestate") Opt.SaveState = next();
         else if (a == L"--dump") Opt.Dump = next();
         else if (a == L"--poke") { u32 ad, v; if (swscanf(next(), L"%x=%x", &ad, &v) == 2) Opt.Pokes.push_back({ad, v}); }
-        else if (a == L"--nopatch") Opt.NoPatch = true;
+        else if (a == L"--nopatch") Cfg.NoPatch = true;
         else if (a == L"--autopilot") swscanf(next(), L"%x,%d", &Opt.Autopilot, &Opt.PilotSign);
         else if (a == L"--pokeframes") Opt.PokeFrames = _wtoi(next());
         else if (a == L"--mute") Opt.Mute = true;
         else if (a == L"--data") Opt.DataDir = next();
-        else if (a == L"--widebg") Opt.WideBG = _wtoi(next());
-        else if (a == L"--crop") Opt.Crop = true;
+        else if (a == L"--widebg") Cfg.WideBG = _wtoi(next());
+        else if (a == L"--crop") Cfg.Crop = true;
         else if (a == L"--seconds") Opt.Seconds = _wtoi(next());
         else if (a == L"--log") Frontend::MinLogLevel = 0;
         else Opt.Rom = a;
@@ -777,13 +457,15 @@ int main()
     std::wstring title = L"WideDS - " + fs::path(Opt.Rom).stem().wstring() + L"   (Tab: second screen, F1: 16:9 / 4:3, F11: fullscreen)";
     Window = CreateWindowW(L"WideDS", title.c_str(), WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top,
                            nullptr, nullptr, wc.hInstance, nullptr);
-    if (!Window || !InitGL()) return Fail(L"This program needs a graphics driver with OpenGL 4.3.");
+    if (!Window || !InitWindowGL()) return Fail(L"This program needs a graphics driver with OpenGL 4.3.");
 
     auto rom = ReadAll(Opt.Rom);
     auto cart = rom.empty() ? nullptr : NDSCart::ParseROM(rom.data(), (u32)rom.size());
     if (!cart) return Fail(L"This file could not be loaded as a Nintendo DS game.");
 
-    DS = std::make_unique<NDS>(NDSArgs {}, nullptr);
+    Console = std::make_unique<NDS>(NDSArgs {}, nullptr);
+    DS = Console.get();
+    Cfg.EveryFrame = Opt.Headless;
     LoadProfile(cart->GetHeader().GameCode);
     DS->SetRenderer(std::make_unique<GLRenderer>(*DS, false));
     ApplyVideo();
@@ -877,6 +559,6 @@ int main()
     FlushSave();
     Audio.Close();
     timeEndPeriod(1);
-    DS.reset();
+    Console.reset();
     return 0;
 }
