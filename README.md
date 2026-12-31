@@ -7,7 +7,7 @@ WideDS is an unofficial fork of [melonDS](https://github.com/melonDS-emu/melonDS
 It comes in two forms:
 
 - **A libretro core**, for RetroArch and other emulator programs on Android, Linux and Windows. Get it from the [releases](https://github.com/Gaalpos/WideDS/releases), and see [its guide](src/frontend/libretro/README.md) for using it or including it in your own program.
-- **A program for Windows**, described below.
+- **A program for Windows**, also in the [releases](https://github.com/Gaalpos/WideDS/releases) and described below.
 
 See [COMPATIBILITY.md](COMPATIBILITY.md) for the games that have been tried.
 
@@ -18,19 +18,25 @@ See [COMPATIBILITY.md](COMPATIBILITY.md) for the games that have been tried.
 - A small profile per game moves the HUD to the edges and tells the game's own camera about the wider view, so objects don't pop in at the sides. Games without a profile use an automatic mode, which works well for many 3D games.
 - Games drawn in 2D have no extra world to show, so both screens are placed next to each other.
 
-## Building the Windows program
+## The Windows program
 
-You need Windows 10 or 11, a graphics driver with OpenGL 4.3, and Visual Studio with the C++ desktop tools (including CMake).
+You need 64-bit Windows 10 or 11 and a graphics driver with OpenGL 4.3. Download `WideDS-program-windows-x86_64` from the [releases](https://github.com/Gaalpos/WideDS/releases), extract it into a folder of its own, open `WideDS.exe` and choose a game. The program isn't signed, so Windows may show a warning the first time.
+
+Saves go in the `data` folder next to `WideDS.exe`, so keep that folder when you update.
+
+No games are included. Use dumps of cartridges you own.
+
+### Building it
+
+You need Visual Studio with the C++ desktop tools (including CMake).
 
 ```
 tools-wide\build.bat
 ```
 
-The program is written to `WideDS\WideDS.exe`. Its saves go in `WideDS\data`, so don't delete that folder.
+The program is written to `WideDS\WideDS.exe`.
 
-No games are included. Use dumps of cartridges you own.
-
-## Controls
+### Controls
 
 | Key | Action |
 |---|---|

@@ -1,4 +1,4 @@
-name: WideDS core
+name: WideDS
 
 on:
   push:
@@ -86,10 +86,35 @@ jobs:
     - uses: actions/upload-artifact@v7
       with: { name: WideDS-core-windows-x86_64, path: out }
 
+  program:
+    name: Windows program
+    runs-on: windows-2025
+    steps:
+    - uses: actions/checkout@v6
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        install: mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-mesa mingw-w64-ucrt-x86_64-binutils
+    - name: Build
+      shell: cmd
+      run: tools-wide\build.bat
+    - name: Test
+      shell: 'msys2 {0}'
+      run: |
+        objdump -p WideDS/WideDS.exe | grep "DLL Name" | tee dlls.txt
+        if grep -iE "msvcp|vcruntime|api-ms" dlls.txt; then exit 1; fi   # has to run without installing anything
+        mkdir test && cp WideDS/WideDS.exe /ucrt64/bin/opengl32.dll test/   # software OpenGL
+        GALLIUM_DRIVER=llvmpipe python tools-wide/test_program.py test/WideDS.exe --window
+    - name: Pack
+      shell: 'msys2 {0}'
+      run: mkdir out && cp WideDS/WideDS.exe src/frontend/wide/README.txt LICENSE out/ && ls -l out
+    - uses: actions/upload-artifact@v7
+      with: { name: WideDS-program-windows-x86_64, path: out }
+
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: [android, linux, windows]
+    needs: [android, linux, windows, program]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -103,4 +128,4 @@ jobs:
       run: |
         cd dist
         for d in *; do (cd "$d" && zip -r "../$d-$GITHUB_REF_NAME.zip" .); done
-        gh release create "$GITHUB_REF_NAME" *.zip --title "WideDS core $GITHUB_REF_NAME" --notes-file ../src/frontend/libretro/RELEASE.md
+        gh release create "$GITHUB_REF_NAME" *.zip --title "WideDS $GITHUB_REF_NAME" --notes-file ../src/frontend/libretro/RELEASE.md
