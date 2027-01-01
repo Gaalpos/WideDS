@@ -32,11 +32,12 @@ static GLint LocRect, LocSrc, LocLayer, LocAlpha, LocCursorRect, LocCursorColor;
 // so other versions of the game are left alone.
 struct AspectPatch { u32 Addr, Before, After; };
 
-struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; int MainScreen; bool OnlyMain; bool Flat = false; };
+struct Profile { const char* Code; int HUD[4]; std::vector<AspectPatch> Aspect; std::vector<GPU::WideTag> Tags; float OverlayY; int WideBG; int MainScreen; bool OnlyMain; bool Flat = false; bool Menus = false; };
 // OverlayY: height of the small screen, from 0 (top) to 1 (bottom)
 // WideBG: 2D background layers that continue outside of the regular picture
 // MainScreen: where the action is when the world spans both screens: 0 = top, 1 = bottom
 // OnlyMain: the other screen has nothing but more of the same view, so it can be left out
+// Menus: the town of Animal Crossing moves to the top screen while the touch screen has a menu. see UpdateMenu
 // Flat: a 2D game that uses 3D only for effects. always shows both screens side by side
 static const Profile Profiles[] =
 {
@@ -73,6 +74,8 @@ static const Profile Profiles[] =
     {"YNX", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
     {"YXX", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
     {"CV8", {0, 256, 192, 192}, {}, {}, 0, 0, 0, false, true},
+    // Animal Crossing: Wild World
+    {"ADM", {0, 256, 192, 192}, {}, {}, 0, 0, 1, false, false, true},
 };
 
 static const Profile* CurProfile = nullptr;
@@ -119,6 +122,9 @@ static struct
     Scene Last;
     bool World;
     struct { bool Empty; int Wait, For; } Screen[2];
+    int Wipe;   // Animal Crossing: for how long a pattern may still be moving over the town, before or after a menu
+    int Dots;   // Animal Crossing: for how long the touch screen may still have nothing but that pattern
+    int Panel;  // Animal Crossing: size of the menu, from 0 (everything) to PanelSteps (a part of the picture)
     int Single; // menus: 1 + the only screen that is worth showing, or 0 for both
 } State;
 
@@ -130,10 +136,43 @@ void ResetScene()
     TouchArea = {};
 }
 
+static int BaseWideBG() { return Cfg.WideBG >= 0 ? Cfg.WideBG : CurProfile ? CurProfile->WideBG : 0; }
+
+// Animal Crossing opens a menu like this: a pattern of dots covers the town on the touch screen, the town
+// moves to the top screen (the camera comes down from the sky), and the menu slides in over the dots. closing
+// it is the same backwards. here the dots cover the whole wide picture, and then shrink to the size of the menu
+static const int PanelSteps = 14;
+static bool MenuOpen() { return CurProfile && CurProfile->Menus && CurScene == Scene_World && WorldScreen == 0; }
+
+static void UpdateMenu()
+{
+    auto& st = State;
+    u32 a = DS->GPU.GPU2D_A.DispCnt, b = DS->GPU.GPU2D_B.DispCnt;
+    bool top = DS->GPU.DrawnScreenSwap;
+    // the dots are on layer 2. text is there too, but it doesn't use window 1
+    bool layer = !top && (a & (1<<10)), window = a & (1<<14);
+    // these settings change shortly before the screens do
+    if (top && ((b >> 8) & 0xF) == 4) st.Dots = 3; else if (st.Dots) st.Dots--;
+    bool dots = top && st.Dots;
+    // it takes some frames without the window until the town is on the other screen
+    if (top || (layer && window)) st.Wipe = 8;
+    else if (st.Wipe) st.Wipe--;
+    if (!top) st.Panel = st.Wipe ? 0 : PanelSteps;
+    else if (dots) st.Panel = std::max(st.Panel - 1, 0);
+    else st.Panel = std::min(st.Panel + 1, PanelSteps);
+    // for both screens, so they are ready when the town goes to the other one
+    DS->GPU.WideBG = BaseWideBG() | ((layer && st.Wipe) || dots ? 1<<0 | 1<<2 | 1<<4 : 0);
+    DS->GPU.WideBGSub = (top ? st.Panel < PanelSteps : st.Wipe > 0) ? 1<<0 | 1<<2 : 0;
+}
+
 void UpdateScene()
 {
     auto& st = State;
     u32 cnt = DS->GPU.GPU2D_A.DispCnt;
+    bool menus = CurProfile && CurProfile->Menus;
+    if (menus) UpdateMenu();
+    // the sky looks like a picture without anything at the sides
+    bool sky = menus && st.World && DS->GPU.DrawnScreenSwap && (cnt & 7) == 1;
     bool cap = DS->GPU.CaptureCnt & (1u << 31);
     // 3D on both screens works by capturing every frame. hold it for a few frames
     if (cap && (cnt & (1<<3))) st.DualFrames = 4; else if (st.DualFrames) st.DualFrames--;
@@ -144,7 +183,7 @@ void UpdateScene()
     {
         // 3D is also used for menus and models in front of a 2D background. it is only a
         // world that can be shown wide if there is something to see in the extra area
-        const u8* px = (Cfg.EveryFrame && ++st.Frames % 2) ? nullptr : ReadSmall(WorldProbe, DS->GPU.DrawnScreenSwap ? 0 : 1, true);
+        const u8* px = sky || (menus && !DS->GPU.DrawnScreenSwap && st.Wipe) || (Cfg.EveryFrame && ++st.Frames % 2) ? nullptr : ReadSmall(WorldProbe, DS->GPU.DrawnScreenSwap ? 0 : 1, true);
         if (px)
         {
             bool uniform, filled = SidesFilled(px, uniform);
@@ -237,7 +276,8 @@ void ApplyVideo()
     const int nohud[4] = {0, 256, 192, 192};
     DS->GPU.WideTags.clear();
     if (CurProfile) DS->GPU.WideTags = CurProfile->Tags;
-    DS->GPU.WideBG = Cfg.WideBG >= 0 ? Cfg.WideBG : CurProfile ? CurProfile->WideBG : 0;
+    DS->GPU.WideBG = BaseWideBG();
+    DS->GPU.WideBGSub = 0;
     memcpy(DS->GPU.WideHUD, Cfg.Crop ? nohud : Cfg.HUD, sizeof(Cfg.HUD));
     RendererSettings rs {};
     rs.ScaleFactor = Cfg.Scale;
@@ -246,17 +286,18 @@ void ApplyVideo()
     DS->GetRenderer().SetRenderSettings(rs);
 }
 
-// draws a DS screen into a rectangle given in window pixels
-static void Blit(int layer, const Rect& r, bool wide, float alpha)
+// draws a DS screen into a rectangle given in window pixels, with this much of the extra area at each side
+static void BlitPart(int layer, const Rect& r, float margin, float alpha)
 {
     float total = 256.f + Cfg.Margin * 2;
     glUniform4f(LocRect, r.x / WinW * 2 - 1, 1 - r.y / WinH * 2, r.w / WinW * 2, r.h / WinH * 2);
-    if (wide) glUniform4f(LocSrc, 0, 0, 1, 1);
-    else glUniform4f(LocSrc, Cfg.Margin / total, 0, 256 / total, 1);
+    glUniform4f(LocSrc, (Cfg.Margin - margin) / total, 0, (256 + margin * 2) / total, 1);
     glUniform1f(LocLayer, (float)layer);
     glUniform1f(LocAlpha, alpha);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
+
+static void Blit(int layer, const Rect& r, bool wide, float alpha) { BlitPart(layer, r, wide ? (float)Cfg.Margin : 0, alpha); }
 
 static Rect Fit(float aspect)
 {
@@ -452,14 +493,15 @@ static int SingleScreen()
 void Present(GLuint target)
 {
     // checked first because it draws elsewhere
-    bool wantoverlay = Cfg.Overlay == Overlay_Corner || Cfg.Overlay == Overlay_Large;
+    bool wantoverlay = Cfg.Overlay == Overlay_Corner || Cfg.Overlay == Overlay_Large ||
+                       (Cfg.Overlay == Overlay_Off && MenuOpen()); // can't be used without seeing it
     bool screenratio43 = (float)WinW / WinH <= 1.5f;
     // on a 4:3 screen, menus don't have room for both screens at full size either
     bool overlay = wantoverlay && (CurScene != Scene_Menu || screenratio43) &&
-                   !(CurScene == Scene_DualWorld && CurProfile && CurProfile->OnlyMain) && !IsEmpty(1 - WorldScreen);
+                   !(CurScene == Scene_DualWorld && CurProfile && CurProfile->OnlyMain) && !IsEmpty(1 - WorldScreen) && !(State.Wipe && WorldScreen == 1);
     int single = wantoverlay && CurScene == Scene_Menu && !screenratio43 ? SingleScreen() : 0;
     // the game may leave the main screen empty for a while, and show a message on the other one
-    if (overlay && CurScene == Scene_World && IsEmpty(WorldScreen) && State.Screen[WorldScreen].For >= 80)
+    if (overlay && !MenuOpen() && CurScene == Scene_World && IsEmpty(WorldScreen) && State.Screen[WorldScreen].For >= 80)
     {
         single = 2 - WorldScreen;
         overlay = false;
@@ -519,7 +561,18 @@ void Present(GLuint target)
                 float w = m.h * 4 / 3;
                 TouchArea = {m.x + (m.w - w) / 2, m.y, w, m.h};
             }
-            if (overlay)
+            if (overlay && MenuOpen())
+            {
+                // as large as possible without covering the town's messages, which are at the bottom
+                float t = (float)State.Panel / PanelSteps; t = t * t * (3 - 2 * t);
+                float h = m.h * 0.6f, w = h * 4 / 3, pad = m.h * 0.015f, margin = Cfg.Crop ? 0 : Cfg.Margin * (1 - t);
+                auto mix = [t](float from, float to) { return from + (to - from) * t; };
+                Rect r = {mix(m.x, m.x + m.w - w - pad), mix(m.y, m.y + pad), mix(m.w, w), mix(m.h, h)};
+                BlitPart(1, r, margin, 1);
+                float px = r.w / (256 + margin * 2);
+                TouchArea = {r.x + margin * px, r.y, 256 * px, r.h};
+            }
+            else if (overlay)
             {
                 float h = m.h * (Cfg.Overlay == Overlay_Large ? 0.6f : 0.32f), w = h * 4 / 3, pad = m.h * 0.02f;
                 // text is usually at the bottom, so stay clear of it

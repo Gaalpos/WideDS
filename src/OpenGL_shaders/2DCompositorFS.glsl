@@ -254,7 +254,8 @@ vec4 CompositeLayers()
     vec2 bgcoord = vec2(fTexcoord.x, fract(fTexcoord.y));
     int xpos = clamp(int(floor(fTexcoord.x)), 0, 255);
     // windows that end right at the screen edge should cover the wide area too
-    if (uWideMargin > 0) xpos = clamp(xpos, 2, 253);
+    if ((uWideBG & 16) != 0) xpos = clamp(int(floor((fTexcoord.x + float(uWideMargin)) * 256.0 / (256.0 + float(uWideMargin) * 2.0))), 2, 253);
+    else if (uWideMargin > 0) xpos = clamp(xpos, 2, 253);
     int line = int(fTexcoord.y);
     bool outside = (fTexcoord.x < 0.0) || (fTexcoord.x >= 256.0);
 

@@ -20,7 +20,7 @@ The games were tried in order of popularity, with automated runs and by looking 
 | Pokémon Black | USA | Great | Introduction, first room and the first two battles. |
 | Mario Kart DS | Europe | Great | All 32 race tracks. The course intros use both DS screens; the top one is shown, in 16:9. |
 | Pokémon HeartGold | USA (Rev 10) | Playable | First house and New Bark Town. Thin dark lines show on the ground outdoors, also without the wide view. They get thinner at higher internal resolutions. |
-| Animal Crossing: Wild World | USA (Rev 1) | Great | Taxi, town hall and walking around outdoors. |
+| Animal Crossing: Wild World | USA (Rev 1) | Great | Taxi, town hall and walking around outdoors. The inventory, the other menu pages and the keyboard open as a large panel next to the town. |
 | Super Mario 64 DS | USA (Rev 1) | Great | Menus, introduction and the castle grounds, also underwater. The small second screen covers part of File C. |
 | Pokémon Black 2 | USA | Great | Introduction and Aspertia City. |
 | Dragon Quest IX | Europe | Great | Beginning of the game and battles. |

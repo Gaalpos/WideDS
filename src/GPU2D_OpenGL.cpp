@@ -1804,7 +1804,7 @@ void GLRenderer2D::RenderScreen(int ystart, int yend)
     }
 
     glUseProgram(CompositorShader);
-    glUniform1i(CompositorWideBGULoc, GPU2D.Num ? 0 : GPU.WideBG);
+    glUniform1i(CompositorWideBGULoc, GPU2D.Num ? GPU.WideBGSub : GPU.WideBG);
 
     glBindBufferBase(GL_UNIFORM_BUFFER, 10, LayerConfigUBO);
     glBindBufferBase(GL_UNIFORM_BUFFER, 12, ScanlineConfigUBO);

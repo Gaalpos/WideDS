@@ -81,7 +81,9 @@ public:
     int WideMargin = 0;
     // which 2D background layers (bits 1-3) continue into the extra area.
     // bit 0: layer 0 too, and also while there is no 3D scene
+    // bit 4: windows are stretched over the whole wide picture
     int WideBG = 0;
+    int WideBGSub = 0; // the same for the sub engine
 
     // sprites drawn directly over a 3D scene (no BG layers) are taken as the HUD.
     // those centered left of WideHUD[0] / right of WideHUD[1] move out to the
