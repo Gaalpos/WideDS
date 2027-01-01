@@ -720,7 +720,9 @@ void GLRenderer3D::BuildPolygons(GLRenderer3D::RendererPolygon* polygons, int np
                           ((u32)cB << 16) |
                           (alpha << 24);
 
-                *vptr++ = (u16)cS | ((u16)cT << 16);
+                // they can be negative. converting a negative float straight to unsigned
+                // is undefined: it wraps around on x86, but gives 0 on ARM
+                *vptr++ = (u16)(s32)cS | ((u16)(s32)cT << 16);
 
                 *vptr++ = vtxattr | (zshift << 16);
                 *vptr++ = curtexlayer;
