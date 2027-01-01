@@ -231,14 +231,29 @@ void FreeGL()
     DropGL();
 }
 
+// which elements move out to the edges, with the choices for each side
+void ApplyHUD()
+{
+    int hud[4] = {0, 256, 192, 192};
+    if (!Cfg.Crop)
+    {
+        memcpy(hud, Cfg.HUD, sizeof(hud));
+        // for games without a profile: a quarter of the picture at each side
+        if (Cfg.Side[0] == Side_Inside) hud[0] = 0;
+        else if (Cfg.Side[0] == Side_Edge && hud[0] <= 0) hud[0] = 64;
+        if (Cfg.Side[1] == Side_Inside) hud[1] = 256 + Cfg.Margin;
+        else if (Cfg.Side[1] == Side_Edge && hud[1] >= 256) hud[1] = 192;
+    }
+    memcpy(DS->GPU.WideHUD, hud, sizeof(hud));
+}
+
 void ApplyVideo()
 {
     DS->GPU.WideMargin = Cfg.Margin;
-    const int nohud[4] = {0, 256, 192, 192};
     DS->GPU.WideTags.clear();
     if (CurProfile) DS->GPU.WideTags = CurProfile->Tags;
     DS->GPU.WideBG = Cfg.WideBG >= 0 ? Cfg.WideBG : CurProfile ? CurProfile->WideBG : 0;
-    memcpy(DS->GPU.WideHUD, Cfg.Crop ? nohud : Cfg.HUD, sizeof(Cfg.HUD));
+    ApplyHUD();
     RendererSettings rs {};
     rs.ScaleFactor = Cfg.Scale;
     rs.HiresCoordinates = true;
@@ -521,10 +536,11 @@ void Present(GLuint target)
             }
             if (overlay)
             {
-                float h = m.h * (Cfg.Overlay == Overlay_Large ? 0.6f : 0.32f), w = h * 4 / 3, pad = m.h * 0.02f;
+                float h = m.h * (Cfg.Overlay == Overlay_Large ? 0.6f : Cfg.OverlaySize > 0 ? Cfg.OverlaySize : 0.32f), w = h * 4 / 3, pad = m.h * 0.02f;
                 // text is usually at the bottom, so stay clear of it
-                float y = CurProfile ? CurProfile->OverlayY : 0;
-                Rect o = {m.x + m.w - w - pad, m.y + pad + (m.h - h - pad * 2) * y, w, h};
+                float x = Cfg.PlaceX >= 0 ? Cfg.PlaceX : 1;
+                float y = Cfg.PlaceY >= 0 ? Cfg.PlaceY : CurProfile ? CurProfile->OverlayY : 0;
+                Rect o = {m.x + pad + (m.w - w - pad * 2) * x, m.y + pad + (m.h - h - pad * 2) * y, w, h};
                 if (WorldScreen == 0) TouchArea = o;
                 Blit(1 - WorldScreen, o, false, Cfg.OverlayAlpha);
             }

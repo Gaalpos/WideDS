@@ -26,6 +26,9 @@ RetroArch itself hasn't been tried yet; the core has been tested with a small li
 | `wideds_resolution` | `1` `2` `3` `4` `5` `6` `8` | Internal resolution, as a multiple of the DS's |
 | `wideds_second_screen` | `corner`, `large`, `off`, `touch` | The other screen while playing. `touch` shows it alone |
 | `wideds_second_screen_opacity` | percent | |
+| `wideds_place` | `auto`, `top_right`, `right`, `bottom_right`, `bottom`, `bottom_left`, `left`, `top_left`, `top` | Where the small second screen goes |
+| `wideds_size` | `auto` or percent of the height | Its size when small |
+| `wideds_elements_left`, `wideds_elements_right` | `auto`, `edge`, `inside` | Elements of 3D games: at the edge of the wide picture, or where the game puts them |
 | `wideds_jit` | `enabled`, `disabled` | Fast CPU emulation, after a restart of the game |
 
 ## Buttons

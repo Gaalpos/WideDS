@@ -70,7 +70,7 @@ static void Message(const char* text)
 
 // ---- options
 
-struct Option { const char* Key; const char* Name; const char* Info; const char* Default; std::vector<std::pair<const char*, const char*>> Values; };
+struct Option { const char* Key; const char* Name; const char* Info; const char* Default; std::vector<std::pair<const char*, const char*>> Values; const char* Category = nullptr; };
 
 static const std::vector<Option> Options =
 {
@@ -83,6 +83,16 @@ static const std::vector<Option> Options =
         {{"corner", "Small, in the corner"}, {"large", "Large, in the corner"}, {"off", "Hidden"}, {"touch", "Only the touch screen"}}},
     {"wideds_second_screen_opacity", "Second screen opacity", nullptr, "85",
         {{"100", "100%"}, {"85", "85%"}, {"70", "70%"}, {"50", "50%"}}},
+    // these depend on the game: a program that can should keep them for each one
+    {"wideds_place", "Second screen: place", "Where the small second screen goes: the map, in Mario Kart DS.", "auto",
+        {{"auto", "Automatic"}, {"top_right", "Top right"}, {"right", "Right"}, {"bottom_right", "Bottom right"}, {"bottom", "Bottom"},
+         {"bottom_left", "Bottom left"}, {"left", "Left"}, {"top_left", "Top left"}, {"top", "Top"}}, "game"},
+    {"wideds_size", "Second screen: size when small", "The large one stays as it is.", "auto",
+        {{"auto", "Automatic"}, {"20", "20%"}, {"25", "25%"}, {"32", "32%"}, {"40", "40%"}, {"50", "50%"}}, "game"},
+    {"wideds_elements_left", "Elements at the left", "Such as the item box. In 3D games; wide ones can come apart at the edge.", "auto",
+        {{"auto", "Automatic"}, {"edge", "At the edge"}, {"inside", "Where the game puts them"}}, "game"},
+    {"wideds_elements_right", "Elements at the right", "Such as the lap counter. In 3D games; wide ones can come apart at the edge.", "auto",
+        {{"auto", "Automatic"}, {"edge", "At the edge"}, {"inside", "Where the game puts them"}}, "game"},
 #ifdef JIT_ENABLED
     {"wideds_jit", "Fast CPU emulation (JIT)", "Turn off if a game has problems. Needs a restart of the game.", "enabled",
         {{"enabled", nullptr}, {"disabled", nullptr}}},
@@ -96,12 +106,13 @@ static void DefineOptions()
     if (version >= 2)
     {
         static std::vector<retro_core_option_v2_definition> defs;
-        static retro_core_option_v2_category cats[] = {{nullptr, nullptr, nullptr}};
+        static retro_core_option_v2_category cats[] = {{"game", "Where things go", "Best set for each game."}, {nullptr, nullptr, nullptr}};
         defs.clear();
         for (auto& o : Options)
         {
             retro_core_option_v2_definition d {};
             d.key = o.Key; d.desc = o.Name; d.info = o.Info; d.default_value = o.Default;
+            d.category_key = o.Category;
             for (size_t i = 0; i < o.Values.size(); i++) d.values[i] = {o.Values[i].first, o.Values[i].second};
             defs.push_back(d);
         }
@@ -152,6 +163,21 @@ static void ReadOptions(bool running)
     if (screen != SecondScreen || !running) SecondScreen = Cfg.Overlay = screen;
     Cfg.OverlayAlpha = std::clamp(atoi(GetOption("wideds_second_screen_opacity").c_str()), 10, 100) / 100.f;
 
+    auto side = [](const char* key)
+    {
+        std::string v = GetOption(key);
+        return v == "edge" ? (int)Side_Edge : v == "inside" ? (int)Side_Inside : (int)Side_Auto;
+    };
+    int left = side("wideds_elements_left"), right = side("wideds_elements_right");
+    bool hud = left != Cfg.Side[0] || right != Cfg.Side[1];
+    Cfg.Side[0] = left; Cfg.Side[1] = right;
+    Cfg.OverlaySize = atoi(GetOption("wideds_size").c_str()) / 100.f;
+    std::string place = GetOption("wideds_place");
+    auto has = [&](const char* word) { return place.find(word) != std::string::npos; };
+    bool set = place != "auto";
+    Cfg.PlaceX = !set ? -1 : has("left") ? 0 : has("right") ? 1 : 0.5f;
+    Cfg.PlaceY = !set ? -1 : has("top") ? 0 : has("bottom") ? 1 : 0.5f;
+
     // a small picture still needs enough room for both screens next to each other
     int out = std::max(scale, 3);
     int w = (crop ? 256 : 256 + Cfg.Margin * 2) * out, h = 192 * out;
@@ -159,6 +185,7 @@ static void ReadOptions(bool running)
     WinW = w; WinH = h; Cfg.Scale = scale; Cfg.Crop = crop;
     if (!running) return;
     if (video && GLReady) ApplyVideo();
+    else if (hud) ApplyHUD();
     if (size)
     {
         retro_system_av_info info;
